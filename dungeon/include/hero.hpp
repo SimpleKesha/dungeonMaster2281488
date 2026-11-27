@@ -109,11 +109,29 @@ public:
     void print_status() const;
     void print_inventory() const;
 
+    // Снимок состояния героя для сохранения игры и его восстановление.
+    // restore проверяет инварианты: неверное здоровье, урон или биты
+    // состояний — std::invalid_argument, и герой не меняется.
+    struct Snapshot {
+        int x = 0;
+        int y = 0;
+        int hp = 0;
+        int hp_max = 0;
+        int attack = 0;
+        unsigned int gold = 0;
+        int depth = 1;
+        unsigned int states = 0;
+        std::vector<Item> items;
+    };
+
+    Snapshot snapshot() const;
+    void restore(const Snapshot& state);
+
     // Читы из секретного окна (команда ka). Меняют состояние героя в обход
     // обычных правил — только чтобы показать возможности на защите.
     void gain_gold(unsigned int amount) { gold_ += amount; }
     void give_item(Item item) { items_.push_back(item); }
-    void restore_health() { heal(hp_max()); }
+    void heal_to_max() { heal(hp_max()); }
     void descend() { ++depth_; }
 
 private:

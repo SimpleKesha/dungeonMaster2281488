@@ -60,13 +60,26 @@ void MonsterList::act_all(Game& game) {
     }
 }
 
-int MonsterList::set_rule_all(MoveRule rule) {
+int MonsterList::set_rule_all(MoveRule rule, const std::string& rule_name) {
     // Одно правило копируется в каждого монстра — поведение меняется
     // у всех сразу, классы при этом не трогаются.
     for (std::size_t i = 0; i < monsters_.size(); ++i) {
-        monsters_[i]->set_rule(rule);
+        monsters_[i]->set_rule(rule, rule_name);
     }
     return count();
+}
+
+bool MonsterList::restore(int index, int hp, MoveRule rule, const std::string& rule_name) {
+    if (index < 0 || index >= count()) {
+        return false;
+    }
+    Monster& monster = *monsters_[static_cast<std::size_t>(index)];
+    if (hp <= 0 || hp > monster.hp_max() || !rule) {
+        return false;
+    }
+    monster.take_damage(monster.hp_max() - hp);   // 0 — ничего не делает
+    monster.set_rule(rule, rule_name);
+    return true;
 }
 
 void MonsterList::print() const {

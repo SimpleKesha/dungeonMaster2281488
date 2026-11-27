@@ -98,8 +98,24 @@ Map::Map(const std::string& path, MonsterList& monsters)
     if (!file) {
         throw LevelError(LoadStatus::not_found, 0);
     }
-    std::vector<std::string> rows = read_rows(file);
+    build_from_rows(read_rows(file), monsters);
+}   // file закрывается здесь сам: деструктор std::ifstream
 
+// Тот же разбор, но строки уже прочитаны — так загружается сохранение.
+Map::Map(const std::vector<std::string>& rows, MonsterList& monsters)
+    : name_("сохранение") {
+    if (rows.empty()) {
+        throw LevelError(LoadStatus::bad_size, 0);
+    }
+    for (const std::string& row : rows) {
+        if (row.size() != rows[0].size()) {
+            throw LevelError(LoadStatus::bad_format, 0);
+        }
+    }
+    build_from_rows(rows, monsters);
+}
+
+void Map::build_from_rows(const std::vector<std::string>& rows, MonsterList& monsters) {
     // Герой должен быть ровно один, чужих символов быть не должно. Монстры
     // собираются во временный список и попадают в monsters только при успехе.
     MonsterList found;
@@ -133,14 +149,13 @@ Map::Map(const std::string& path, MonsterList& monsters)
             cells_[index(x, y)] = is_tile(c) ? c : FLOOR;   // под героем и монстрами пол
         }
     }
-    // Вектор монстров переезжает в список вызывающего: std::move разрешает
-    // забрать содержимое found, а не копировать его.
+    // Вектор монстров переезжает в список вызывающего.
     monsters = std::move(found);
     ++live_count_;
     if (trace_) {
         std::cout << "  [Карта] загружена " << name_ << ", " << width_ << " x " << height_ << '\n';
     }
-}   // file закрывается здесь сам: деструктор std::ifstream
+}
 
 Map::~Map() {
     if (cells_ != nullptr) {

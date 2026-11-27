@@ -191,3 +191,33 @@ void Hero::print_inventory() const {
         std::cout << "  " << i << ". " << item_name(i) << '\n';
     }
 }
+
+Hero::Snapshot Hero::snapshot() const {
+    Snapshot state;
+    state.x = x();
+    state.y = y();
+    state.hp = hp();
+    state.hp_max = hp_max();
+    state.attack = static_cast<int>(attack_);
+    state.gold = gold_;
+    state.depth = depth_;
+    state.states = states_;
+    state.items = items_;
+    return state;
+}
+
+void Hero::restore(const Snapshot& state) {
+    if (state.attack <= 0 || state.attack > 255) {
+        throw std::invalid_argument("неверный урон героя в сохранении");
+    }
+    if (state.states >= (1u << STATE_COUNT)) {
+        throw std::invalid_argument("неверные состояния героя в сохранении");
+    }
+    Creature::restore_health(state.hp_max, state.hp);   // проверяет здоровье
+    move_to(state.x, state.y);
+    attack_ = static_cast<unsigned char>(state.attack);
+    gold_ = state.gold;
+    depth_ = state.depth;
+    states_ = state.states;
+    items_ = state.items;
+}

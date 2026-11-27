@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <memory>
+#include <string>
 
 #include "creature.hpp"
 #include "move_rule.hpp"
@@ -17,14 +18,17 @@ public:
     int attack() const { return attack_; }
 
     const MoveRule& rule() const { return rule_; }
+    // Имя правила нужно сохранению: std::function в файл не запишешь,
+    // а имя потом превращается обратно в правило через rules::by_name.
+    const std::string& rule_name() const { return rule_name_; }
     // Пустое правило — std::invalid_argument: монстр без поведения не монстр.
-    void set_rule(MoveRule rule);
+    void set_rule(MoveRule rule, std::string rule_name);
 
     // Сколько монстров создано с начала работы программы.
     static int created_count() { return created_count_; }
 
 protected:
-    Monster(int x, int y, int hp_max, int attack, MoveRule rule);
+    Monster(int x, int y, int hp_max, int attack, MoveRule rule, std::string rule_name);
 
     // Стоит ли монстр вплотную к герою.
     bool next_to_hero(const Game& game) const;
@@ -35,6 +39,7 @@ protected:
 private:
     int attack_;
     MoveRule rule_;
+    std::string rule_name_;
 
     static int created_count_;
 };

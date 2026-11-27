@@ -9,8 +9,9 @@
 
 int Monster::created_count_ = 0;
 
-Monster::Monster(int x, int y, int hp_max, int attack, MoveRule rule)
-    : Creature(x, y, hp_max), attack_(attack), rule_(std::move(rule)) {
+Monster::Monster(int x, int y, int hp_max, int attack, MoveRule rule, std::string rule_name)
+    : Creature(x, y, hp_max), attack_(attack), rule_(std::move(rule)),
+      rule_name_(std::move(rule_name)) {
     if (attack <= 0) {
         throw std::invalid_argument("урон монстра должен быть положительным");
     }
@@ -20,11 +21,12 @@ Monster::Monster(int x, int y, int hp_max, int attack, MoveRule rule)
     ++created_count_;
 }
 
-void Monster::set_rule(MoveRule rule) {
+void Monster::set_rule(MoveRule rule, std::string rule_name) {
     if (!rule) {
         throw std::invalid_argument("правило хода не может быть пустым");
     }
     rule_ = std::move(rule);
+    rule_name_ = std::move(rule_name);
 }
 
 bool Monster::next_to_hero(const Game& game) const {
@@ -73,15 +75,15 @@ void Monster::act(Game& game) {
 }
 
 Goblin::Goblin(int x, int y)
-    : Monster(x, y, HP, ATTACK, rules::toward_hero()) {
+    : Monster(x, y, HP, ATTACK, rules::toward_hero(), "toward") {
 }
 
 Bat::Bat(int x, int y)
-    : Monster(x, y, HP, ATTACK, rules::random_walk()) {
+    : Monster(x, y, HP, ATTACK, rules::random_walk(), "random") {
 }
 
 Skeleton::Skeleton(int x, int y)
-    : Monster(x, y, HP, ATTACK, rules::stand_still()) {
+    : Monster(x, y, HP, ATTACK, rules::stand_still(), "stand") {
 }
 
 std::unique_ptr<Monster> make_monster(char symbol, int x, int y) {

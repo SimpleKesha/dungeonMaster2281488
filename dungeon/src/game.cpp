@@ -2,6 +2,7 @@
 
 #include <climits>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <utility>
@@ -46,18 +47,41 @@ bool direction_from_word(const std::string& word, Hero::Direction& out) {
     return false;
 }
 
+// Направление по цифре цифровой клавиатуры: 8 — вверх, 2 — вниз,
+// 4 — влево, 6 — вправо.
+bool direction_from_number(const std::string& word, Hero::Direction& out) {
+    if (word == "8") {
+        out = Hero::Direction::north;
+        return true;
+    }
+    if (word == "2") {
+        out = Hero::Direction::south;
+        return true;
+    }
+    if (word == "4") {
+        out = Hero::Direction::west;
+        return true;
+    }
+    if (word == "6") {
+        out = Hero::Direction::east;
+        return true;
+    }
+    return false;
+}
+
 bool direction_argument(std::string* word, const char* command, Hero::Direction& out) {
     if (word == nullptr) {
-        std::cout << "Куда? Пример: " << command << " north\n";
+        std::cout << "Куда? Пример: " << command << " north, или " << command << " 8\n";
         return false;
     }
     to_lower(*word);
-    if (!direction_from_word(*word, out)) {
-        std::cout << "Неизвестное направление: " << *word
-                  << ". Известны: north, south, east, west.\n";
-        return false;
+    if (direction_from_word(*word, out) || direction_from_number(*word, out)) {
+        return true;
     }
-    return true;
+    std::cout << "Неизвестное направление: " << *word
+              << ". Известны: north, south, east, west, а также 8 - вверх,\n"
+              << "2 - вниз, 4 - влево, 6 - вправо.\n";
+    return false;
 }
 
 // Неотрицательное число из слова по цифрам. При ошибке печатает сообщение.
@@ -98,6 +122,7 @@ void Game::print_commands() {
     std::cout << "  hit <N>, on/off/toggle <состояние>\n";
     std::cout << "  rule <имя> - сменить правило хода у всех монстров\n";
     std::cout << "  summary (sum) - сводка: живые, рядом, их урон\n";
+    std::cout << "  save <файл>, load <файл> - сохранить и загрузить игру\n";
     std::cout << "  help (h), quit (q)\n";
     std::cout << "Монстры: g - гоблин, b - летучая мышь, s - скелет. Их поведение -\n";
     std::cout << "правило внутри монстра, его можно заменить во время игры.\n";
@@ -331,7 +356,7 @@ void Game::command_rule(const std::string* argument) {
         std::cout << "Неизвестное правило: " << word << ". Пример: rule random\n";
         return;
     }
-    const int changed = monsters_.set_rule_all(rule);
+    const int changed = monsters_.set_rule_all(rule, word);
     std::cout << "Правило хода " << changed << " монстров теперь: " << word << '\n';
 }
 
@@ -372,7 +397,18 @@ void Game::command_secret_window() const {
 }
 
 void Game::command_next_floor() {
-    Map fresh(map_.width(), map_.height());
+    // Каждый новый этаж больше предыдущего на одну клетку в ширину
+    // и в высоту, но не выходит за пределы карты.
+    int width = map_.width() + 1;
+    int height = map_.height() + 1;
+    if (width > Map::MAX_WIDTH) {
+        width = Map::MAX_WIDTH;
+    }
+    if (height > Map::MAX_HEIGHT) {
+        height = Map::MAX_HEIGHT;
+    }
+
+    Map fresh(width, height);
     if (!generator_.generate(fresh, static_cast<unsigned int>(std::rand()))) {
         std::cout << "Не удалось построить новый этаж, остаёмся здесь.\n";
         return;
@@ -382,13 +418,13 @@ void Game::command_next_floor() {
     hero_.place_at(map_, map_.start_x(), map_.start_y());
     hero_.descend();
     const int placed = spawn_monsters(map_.width() * map_.height() / 100 + 1);
-    std::cout << "Спуск на этаж " << hero_.depth() << ". Монстров на этаже: "
-              << placed << "\n";
+    std::cout << "Спуск на этаж " << hero_.depth() << ". Размер карты: " << map_.width()
+              << " x " << map_.height() << ", монстров: " << placed << "\n";
     draw();
 }
 
 void Game::command_cheat_heal() {
-    hero_.restore_health();
+    hero_.heal_to_max();
     std::cout << "Здоровье восстановлено: " << hero_.hp() << " / " << hero_.hp_max()
               << '\n';
 }
@@ -413,12 +449,188 @@ void Game::command_cheat_kill() {
     draw();
 }
 
+// ---------------------------------------------------------------------------
+// Сохранение и загрузка. Формат текстовый: числа и строки, которые читаются
+// обратно теми же операторами >>. Карта пишется так, как её видит игрок:
+// '@' — герой, буквы — монстры.
+// ---------------------------------------------------------------------------
+
+void Game::command_save(const std::string* path) {
+    if (path == nullptr) {
+        std::cout << "Какой файл? Пример: save save1.txt\n";
+        return;
+    }
+    std::ofstream out(*path);
+    if (!out) {
+        std::cout << "Не удалось открыть файл для записи: " << *path << '\n';
+        return;
+    }
+
+    out << "dungeon-save 1\n";
+    out << "turns " << turns_ << '\n';
+
+    const Hero::Snapshot hero = hero_.snapshot();
+    out << "hero " << hero.x << ' ' << hero.y << ' ' << hero.hp << ' ' << hero.hp_max
+        << ' ' << hero.attack << ' ' << hero.gold << ' ' << hero.depth << ' '
+        << hero.states << ' ' << hero.items.size();
+    for (Hero::Item item : hero.items) {
+        out << ' ' << static_cast<int>(item);
+    }
+    out << '\n';
+
+    out << "monsters " << monsters_.count() << '\n';
+    for (int i = 0; i < monsters_.count(); ++i) {
+        const Monster& monster = monsters_.at(i);
+        out << monster.symbol() << ' ' << monster.hp() << ' ' << monster.rule_name() << '\n';
+    }
+
+    out << "map " << map_.width() << ' ' << map_.height() << '\n';
+    for (int y = 0; y < map_.height(); ++y) {
+        for (int x = 0; x < map_.width(); ++x) {
+            char tile = map_.tile(x, y);
+            if (x == hero_.x() && y == hero_.y()) {
+                tile = hero_.symbol();
+            } else {
+                const int index = monsters_.find(x, y);
+                if (index >= 0) {
+                    tile = monsters_.at(index).symbol();
+                }
+            }
+            out << tile;
+        }
+        out << '\n';
+    }
+
+    if (!out) {
+        std::cout << "Ошибка записи в " << *path << '\n';
+        return;
+    }
+    std::cout << "Игра сохранена: " << *path << '\n';
+}
+
+void Game::command_load(const std::string* path) {
+    if (path == nullptr) {
+        std::cout << "Какой файл? Пример: load save1.txt\n";
+        return;
+    }
+    std::ifstream in(*path);
+    if (!in) {
+        std::cout << "Файл сохранения не найден: " << *path << '\n';
+        return;
+    }
+
+    try {
+        std::string tag;
+        int version = 0;
+        in >> tag >> version;
+        if (tag != "dungeon-save" || version != 1) {
+            throw std::runtime_error("это не файл сохранения");
+        }
+
+        int turns = 0;
+        in >> tag >> turns;
+        if (tag != "turns") {
+            throw std::runtime_error("в сохранении нет числа ходов");
+        }
+
+        Hero::Snapshot hero;
+        std::size_t item_count = 0;
+        in >> tag >> hero.x >> hero.y >> hero.hp >> hero.hp_max >> hero.attack
+            >> hero.gold >> hero.depth >> hero.states >> item_count;
+        if (tag != "hero") {
+            throw std::runtime_error("в сохранении нет героя");
+        }
+        if (item_count > 1000) {
+            throw std::runtime_error("слишком много предметов");
+        }
+        for (std::size_t i = 0; i < item_count; ++i) {
+            int item = 0;
+            in >> item;
+            if (item < 0 || item > 2) {
+                throw std::runtime_error("неизвестный предмет в сумке");
+            }
+            hero.items.push_back(static_cast<Hero::Item>(item));
+        }
+
+        int monster_count = 0;
+        in >> tag >> monster_count;
+        if (tag != "monsters") {
+            throw std::runtime_error("в сохранении нет списка монстров");
+        }
+        if (monster_count < 0 || monster_count > 1000) {
+            throw std::runtime_error("неверное число монстров");
+        }
+        struct Extra {
+            char symbol = '?';
+            int hp = 0;
+            std::string rule;
+        };
+        std::vector<Extra> extras;
+        for (int i = 0; i < monster_count; ++i) {
+            Extra extra;
+            in >> extra.symbol >> extra.hp >> extra.rule;
+            extras.push_back(extra);
+        }
+
+        int width = 0;
+        int height = 0;
+        in >> tag >> width >> height;
+        if (tag != "map" || width <= 0 || height <= 0) {
+            throw std::runtime_error("в сохранении нет карты");
+        }
+        std::string line;
+        std::getline(in, line);   // дочитать остаток строки заголовка
+        std::vector<std::string> rows;
+        for (int y = 0; y < height; ++y) {
+            if (!std::getline(in, line)) {
+                throw std::runtime_error("карта в сохранении обрезана");
+            }
+            if (!line.empty() && line.back() == '\r') {
+                line.pop_back();
+            }
+            if (static_cast<int>(line.size()) != width) {
+                throw std::runtime_error("строка карты неверной длины");
+            }
+            rows.push_back(line);
+        }
+
+        // Всё строится во временных объектах: если файл испорчен, текущая
+        // игра остаётся прежней.
+        MonsterList monsters;
+        Map map(rows, monsters);
+        if (monsters.count() != monster_count) {
+            throw std::runtime_error("монстров на карте не столько, сколько в списке");
+        }
+        for (int i = 0; i < monster_count; ++i) {
+            const Extra& extra = extras[static_cast<std::size_t>(i)];
+            MoveRule rule = rules::by_name(extra.rule);
+            if (!rule) {
+                throw std::runtime_error("неизвестное правило у монстра");
+            }
+            if (!monsters.restore(i, extra.hp, rule, extra.rule)) {
+                throw std::runtime_error("неверное здоровье монстра");
+            }
+        }
+
+        map_ = std::move(map);
+        monsters_ = std::move(monsters);
+        hero_.restore(hero);   // проверяет здоровье, урон и состояния
+        turns_ = turns;
+    } catch (const std::exception& error) {
+        std::cout << "Не удалось загрузить " << *path << ": " << error.what() << '\n';
+        return;
+    }
+
+    std::cout << "Игра загружена: " << *path << '\n';
+    draw();
+}
+
 bool Game::execute(std::vector<std::string>& words) {
     const std::string& name = words[0];
     // Аргумент — указатель на второе слово или nullptr, если его нет.
     std::string* argument = words.size() > 1 ? &words[1] : nullptr;
     Hero::Direction direction = Hero::Direction::north;
-    if (direction_from_word(name, direction)) {
+    if (direction_from_word(name, direction) || direction_from_number(name, direction)) {
         return command_move(direction);
     } else if (name == "go") {
         if (direction_argument(argument, "go", direction)) {
@@ -452,6 +664,10 @@ bool Game::execute(std::vector<std::string>& words) {
         command_rule(argument);
     } else if (is_command(name, "summary", "sum")) {
         command_summary();
+    } else if (name == "save") {
+        command_save(argument);
+    } else if (name == "load") {
+        command_load(argument);
     } else if (name == "ka") {
         command_secret_window();
     } else if (name == "eh") {

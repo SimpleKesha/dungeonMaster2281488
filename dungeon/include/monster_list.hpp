@@ -29,9 +29,13 @@ public:
 
     void act_all(Game& game);
 
+    // Загрузка сохранения: выставить монстру здоровье и правило по имени.
+    // Неверный номер, здоровье или правило — false, монстр не меняется.
+    bool restore(int index, int hp, MoveRule rule, const std::string& rule_name);
+
     // Практика 13: подменить правило хода у всех монстров сразу.
     // Возвращает, скольким монстрам правило назначено.
-    int set_rule_all(MoveRule rule);
+    int set_rule_all(MoveRule rule, const std::string& rule_name);
 
     void print() const;
 

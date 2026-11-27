@@ -104,6 +104,10 @@ private:
     void command_cheat_items();
     void command_cheat_kill();
 
+    // Сохранение и загрузка игры в текстовый файл.
+    void command_save(const std::string* path);
+    void command_load(const std::string* path);
+
     // Селит до n монстров в свободные клетки. Возвращает, сколько поселено.
     int spawn_monsters(int n);
 

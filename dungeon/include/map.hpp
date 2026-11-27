@@ -78,6 +78,10 @@ public:
     // LevelError: объект карты не создаётся, список монстров не меняется.
     Map(const std::string& path, MonsterList& monsters);
 
+    // Тот же формат, но строки уже прочитаны (загрузка сохранения).
+    // При ошибке — LevelError, объект не создаётся.
+    Map(const std::vector<std::string>& rows, MonsterList& monsters);
+
     ~Map();
 
     // Копирование запрещено. Копия по умолчанию скопировала бы указатель
@@ -130,6 +134,8 @@ public:
 private:
     // Читает строки файла и проверяет форму: размеры, одинаковую длину строк.
     static std::vector<std::string> read_rows(std::istream& file);
+    // Общая часть конструкторов: проверка строк и заполнение клеток.
+    void build_from_rows(const std::vector<std::string>& rows, MonsterList& monsters);
     static bool is_tile(char c);
 
     int index(int x, int y) const { return y * width_ + x; }

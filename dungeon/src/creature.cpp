@@ -39,3 +39,11 @@ void Creature::move_to(int x, int y) {
     x_ = x;
     y_ = y;
 }
+
+void Creature::restore_health(int hp_max, int hp) {
+    if (hp_max <= 0 || hp < 0 || hp > hp_max) {
+        throw std::invalid_argument("неверное здоровье в сохранении");
+    }
+    hp_max_ = hp_max;
+    hp_ = hp;
+}

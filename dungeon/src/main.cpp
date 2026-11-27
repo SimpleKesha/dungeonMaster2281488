@@ -24,8 +24,8 @@ namespace {
 
 // Стартовый размер первого этажа. Дальше этаж растёт на 1 клетку
 // по каждой стороне; другой размер задаётся читом size.
-constexpr int START_WIDTH = 6;
-constexpr int START_HEIGHT = 4;
+constexpr int START_WIDTH = 8;
+constexpr int START_HEIGHT = 10;
 
 // Строку — в слова.
 std::vector<std::string> split(const std::string& line) {

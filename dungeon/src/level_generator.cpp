@@ -51,19 +51,37 @@ void LevelGenerator::fill(Map& map, unsigned int seed) const {
             map.set_tile(px, py, Map::POTION);
         }
     }
-    // Выход — в случайной свободной клетке, но не на старте героя (1, 1),
-    // иначе спуск был бы прямо под ногами.
+    // Выход — у правой или нижней стены, подальше от угла появления героя.
+    // Так игроку всегда нужно идти через весь этаж, а не топтаться на месте.
     bool placed_exit = false;
-    for (int attempt = 0; attempt < 100 && !placed_exit; ++attempt) {
-        int ex = 1 + std::rand() % (width - 2);
-        int ey = 1 + std::rand() % (height - 2);
-        if (ex == 1 && ey == 1) {
-            continue;   // угол спавна героя
+    for (int attempt = 0; attempt < 60 && !placed_exit; ++attempt) {
+        int ex = 0;
+        int ey = 0;
+        if (std::rand() % 2 == 0) {
+            ex = width - 2;                       // правая кромка
+            ey = 1 + std::rand() % (height - 2);
+        } else {
+            ex = 1 + std::rand() % (width - 2);   // нижняя кромка
+            ey = height - 2;
         }
-        if (map.tile(ex, ey) != Map::FLOOR) {
-            continue;   // занято золотом, зельем или стеной
+        // Не ближе трёх шагов от старта (1, 1) и только на свободный пол.
+        if (std::abs(ex - 1) + std::abs(ey - 1) < 3 || map.tile(ex, ey) != Map::FLOOR) {
+            continue;
         }
         placed_exit = map.set_tile(ex, ey, Map::EXIT);
+    }
+    // Не получилось случайно — перебираем кромки по порядку.
+    for (int y = 1; y <= height - 2 && !placed_exit; ++y) {
+        if (std::abs(width - 3) + std::abs(y - 1) >= 3
+            && map.tile(width - 2, y) == Map::FLOOR) {
+            placed_exit = map.set_tile(width - 2, y, Map::EXIT);
+        }
+    }
+    for (int x = 1; x <= width - 2 && !placed_exit; ++x) {
+        if (std::abs(x - 1) + std::abs(height - 3) >= 3
+            && map.tile(x, height - 2) == Map::FLOOR) {
+            placed_exit = map.set_tile(x, height - 2, Map::EXIT);
+        }
     }
     if (!placed_exit) {
         map.set_tile(width - 2, height - 2, Map::EXIT);

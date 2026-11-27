@@ -122,6 +122,17 @@ void Game::draw() const {
     view_.show(map_, hero_, monsters_);
 }
 
+// Конец хода: герой и монстры действуют, затем карта перерисовывается,
+// чтобы игрок сразу видел, где он оказался. Если герой погиб — карту
+// не рисуем, игра закончилась.
+bool Game::finish_turn() {
+    const bool alive = end_turn();
+    if (alive) {
+        draw();
+    }
+    return alive;
+}
+
 int Game::spawn_monsters(int n) {
     int placed = 0;
     int attempts = 0;
@@ -166,15 +177,15 @@ bool Game::command_move(Hero::Direction direction) {
     hero_.target(direction, tx, ty);
     if (monsters_.find(tx, ty) >= 0) {
         std::cout << "Монстр преграждает путь. Атакуйте: attack <куда>\n";
+        draw();
         return true;
     }
     if (!hero_.move(direction, map_)) {
         std::cout << "Там стена.\n";
+        draw();
         return true;
     }
-    bool alive = end_turn();
-    draw();
-    return alive;
+    return finish_turn();
 }
 
 bool Game::command_attack(std::string* argument) {
@@ -200,7 +211,7 @@ bool Game::command_attack(std::string* argument) {
         std::cout << "Монстр повержен: " << name << ". Осталось монстров: "
                   << monsters_.count() << '\n';
     }
-    return end_turn();
+    return finish_turn();
 }
 
 void Game::command_cell() const {
@@ -243,6 +254,7 @@ void Game::command_spawn(const std::string* argument) {
     int number = 0;
     if (number_argument(argument, "spawn 10", number)) {
         std::cout << "Добавлено монстров: " << spawn_monsters(number) << '\n';
+        draw();
     }
 }
 
@@ -259,6 +271,7 @@ void Game::command_use(const std::string* argument) {
     std::cout << "Герой использует: " << hero_.item_name(number) << '\n';
     hero_.use_item(number);
     std::cout << "Здоровье: " << hero_.hp() << " / " << hero_.hp_max() << '\n';
+    draw();
 }
 
 bool Game::command_hit(const std::string* argument) {
@@ -397,6 +410,7 @@ void Game::command_cheat_kill() {
     const int removed = monsters_.count();
     monsters_.clear();
     std::cout << "Монстров убрано с карты: " << removed << '\n';
+    draw();
 }
 
 bool Game::execute(std::vector<std::string>& words) {

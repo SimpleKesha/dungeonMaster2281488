@@ -1,0 +1,76 @@
+#pragma once
+
+#include <memory>
+
+#include "creature.hpp"
+#include "move_rule.hpp"
+
+// Практика 13. Монстр больше не решает, куда идти, своим классом: он хранит
+// правило хода. Поэтому Goblin, Bat и Skeleton отличаются значениями полей,
+// а метод act у всех один.
+class Monster : public Creature {
+public:
+    // Единственная реализация хода на все виды: вплотную — удар,
+    // иначе — шаг по правилу.
+    void act(Game& game) override;
+
+    int attack() const { return attack_; }
+
+    const MoveRule& rule() const { return rule_; }
+    // Пустое правило — std::invalid_argument: монстр без поведения не монстр.
+    void set_rule(MoveRule rule);
+
+    // Сколько монстров создано с начала работы программы.
+    static int created_count() { return created_count_; }
+
+protected:
+    Monster(int x, int y, int hp_max, int attack, MoveRule rule);
+
+    // Стоит ли монстр вплотную к герою.
+    bool next_to_hero(const Game& game) const;
+
+    // Шаг в направлении step, если клетка свободна.
+    bool step(const Game& game, Step step);
+
+private:
+    int attack_;
+    MoveRule rule_;
+
+    static int created_count_;
+};
+
+// Виды отличаются только значениями по умолчанию: здоровье, урон, символ
+// и стартовое правило хода.
+class Goblin : public Monster {
+public:
+    static constexpr int HP = 8;
+    static constexpr int ATTACK = 3;
+
+    explicit Goblin(int x, int y);
+    char symbol() const override { return 'g'; }
+    const char* name() const override { return "goblin"; }
+};
+
+class Bat : public Monster {
+public:
+    static constexpr int HP = 4;
+    static constexpr int ATTACK = 1;
+
+    explicit Bat(int x, int y);
+    char symbol() const override { return 'b'; }
+    const char* name() const override { return "bat"; }
+};
+
+class Skeleton : public Monster {
+public:
+    static constexpr int HP = 12;
+    static constexpr int ATTACK = 4;
+
+    explicit Skeleton(int x, int y);
+    char symbol() const override { return 's'; }
+    const char* name() const override { return "skeleton"; }
+};
+
+std::unique_ptr<Monster> make_monster(char symbol, int x, int y);
+
+char random_monster_symbol();

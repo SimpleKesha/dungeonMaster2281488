@@ -1,0 +1,19 @@
+{
+    "folders": [
+        {
+            "name": "Задача 1 — C (процедурная)",
+            "path": "bitset-c-procedural"
+        },
+        {
+            "name": "Задача 2 — C++ (объектная)",
+            "path": "bitset-cpp-object"
+        }
+    ],
+    "settings": {
+        "files.encoding": "utf8",
+        "files.eol": "\r\n",
+        "terminal.integrated.defaultProfile.windows": "Command Prompt",
+        "explorer.compactFolders": false,
+        "editor.renderWhitespace": "selection"
+    }
+}

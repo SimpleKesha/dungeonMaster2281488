@@ -1,0 +1,8 @@
+{
+    "files.encoding": "utf8",
+    "files.eol": "\r\n",
+    "terminal.integrated.defaultProfile.windows": "Command Prompt",
+    "files.associations": {
+        "*.h": "c"
+    }
+}

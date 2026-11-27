@@ -1,4 +1,4 @@
-#include "game.hpp"
+﻿#include "game.hpp"
 
 #include <climits>
 #include <cstdlib>
@@ -129,7 +129,8 @@ void Game::print_commands() {
     std::cout << "Монстры: g - гоблин, b - летучая мышь, s - скелет. Их поведение -\n";
     std::cout << "правило внутри монстра, его можно заменить во время игры.\n";
     std::cout << "Правила: toward, away, stand, random, drunken.\n";
-    std::cout << "Обозначения карты: # - стена, . - пол, $ - золото, > - выход вниз.\n";
+    std::cout << "Обозначения карты: # - стена, . - пол, $ - золото, ! - зелье,\n";
+    std::cout << "> - выход вниз.\n";
 }
 
 // map_ создаётся в списке инициализации: если размер неверный, конструктор
@@ -139,7 +140,7 @@ Game::Game(int width, int height, unsigned int seed)
     if (!generator_.generate(map_, seed)) {
         throw std::runtime_error("невозможно построить проходимый уровень такого размера");
     }
-    spawn_monsters(map_.width() * map_.height() / 100 + 1);
+    spawn_monsters(monsters_for_floor());
 }
 
 Game::Game(const std::string& path)
@@ -427,7 +428,7 @@ void Game::command_next_floor() {
     monsters_.clear();
     hero_.place_at(map_, map_.start_x(), map_.start_y());
     hero_.descend();
-    const int placed = spawn_monsters(map_.width() * map_.height() / 100 + 1);
+    const int placed = spawn_monsters(monsters_for_floor());
     std::cout << "Спуск на этаж " << hero_.depth() << ". Размер карты: " << map_.width()
               << " x " << map_.height() << ", монстров: " << placed << "\n";
     draw();

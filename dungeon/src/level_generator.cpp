@@ -42,5 +42,14 @@ void LevelGenerator::fill(Map& map, unsigned int seed) const {
             map.set_tile(gx, gy, Map::GOLD);
         }
     }
+    // Лут: зелья на полу. Чем больше этаж, тем больше зелий.
+    int potions = width * height / 120 + 1;
+    for (int i = 0; i < potions; ++i) {
+        int px = 1 + std::rand() % (width - 2);
+        int py = 1 + std::rand() % (height - 2);
+        if (map.tile(px, py) == Map::FLOOR) {
+            map.set_tile(px, py, Map::POTION);
+        }
+    }
     map.set_tile(width - 2, height - 2, Map::EXIT);
 }

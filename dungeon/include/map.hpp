@@ -66,7 +66,7 @@ public:
     static constexpr char FLOOR = '.';
     static constexpr char GOLD = '$';
     static constexpr char EXIT = '>';
-
+    static constexpr char POTION = '!';   // лут: лечебное зелье на полу
     // Пустая комната width x height: стены по периметру, внутри пол.
     // Неразумный размер — std::invalid_argument, и объект не создаётся.
     Map(int width, int height);

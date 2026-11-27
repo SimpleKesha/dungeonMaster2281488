@@ -94,6 +94,11 @@ bool Hero::move(Direction direction, Map& map) {
     if (map.tile(nx, ny) == Map::EXIT) {
         std::cout << "Здесь выход '>' на следующий этаж. Введите down, чтобы спуститься.\n";
     }
+    if (map.tile(nx, ny) == Map::POTION) {
+        give_item(Item::potion);
+        map.set_tile(nx, ny, Map::FLOOR);
+        std::cout << "Герой нашёл лечебное зелье. В сумке предметов: " << item_count() << '\n';
+    }
     return true;
 }
 

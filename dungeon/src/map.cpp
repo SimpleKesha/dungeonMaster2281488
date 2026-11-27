@@ -23,7 +23,7 @@ std::string LevelError::describe(LoadStatus status, int line) {
 }
 
 bool Map::is_tile(char c) {
-    return c == WALL || c == FLOOR || c == GOLD || c == EXIT;
+    return c == WALL || c == FLOOR || c == GOLD || c == EXIT || c == POTION;
 }
 
 // Правила те же, что у версии на C и у практики 9. Ошибка — LevelError.

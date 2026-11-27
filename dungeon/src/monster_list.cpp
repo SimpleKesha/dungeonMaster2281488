@@ -1,4 +1,4 @@
-#include "monster_list.hpp"
+﻿#include "monster_list.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -70,27 +70,27 @@ int MonsterList::set_rule_all(MoveRule rule) {
 }
 
 void MonsterList::print() const {
-    std::cout << "Monsters: " << count() << '\n';
+    std::cout << "Монстры: " << count() << '\n';
     for (int i = 0; i < count() && i < SHOWN; ++i) {
         const Monster& monster = at(i);
         std::cout << "  " << i + 1 << ". " << monster.name() << " (" << monster.x() << ", "
-                  << monster.y() << "), health " << monster.hp() << " / " << monster.hp_max()
+                  << monster.y() << "), здоровье " << monster.hp() << " / " << monster.hp_max()
                   << '\n';
     }
     if (count() > SHOWN) {
-        std::cout << "  ... and " << count() - SHOWN << " more\n";
+        std::cout << "  ... и ещё " << count() - SHOWN << "\n";
     }
 
     // Практика 14: сводка считается выборками, а не ручными циклами.
     const std::vector<const Monster*> living = queries::alive(*this);
-    std::cout << "Alive: " << living.size() << ", total health: " << queries::total_health(living)
-              << ", total damage per turn: " << queries::total_damage(living) << '\n';
+    std::cout << "Живых: " << living.size() << ", суммарное здоровье: " << queries::total_health(living)
+              << ", урон за ход: " << queries::total_damage(living) << '\n';
 
     const std::vector<char> marks = queries::symbols(living);
-    std::cout << "Symbols:";
+    std::cout << "Символы:";
     for (char mark : marks) {
         std::cout << ' ' << mark;
     }
     std::cout << '\n';
-    std::cout << "Monsters created since the start: " << Monster::created_count() << '\n';
+    std::cout << "Создано монстров с начала: " << Monster::created_count() << '\n';
 }

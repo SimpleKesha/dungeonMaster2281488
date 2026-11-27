@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <memory>
 
@@ -48,7 +48,7 @@ public:
 
     explicit Goblin(int x, int y);
     char symbol() const override { return 'g'; }
-    const char* name() const override { return "goblin"; }
+    const char* name() const override { return "гоблин"; }
 };
 
 class Bat : public Monster {
@@ -58,7 +58,7 @@ public:
 
     explicit Bat(int x, int y);
     char symbol() const override { return 'b'; }
-    const char* name() const override { return "bat"; }
+    const char* name() const override { return "летучая мышь"; }
 };
 
 class Skeleton : public Monster {
@@ -68,7 +68,7 @@ public:
 
     explicit Skeleton(int x, int y);
     char symbol() const override { return 's'; }
-    const char* name() const override { return "skeleton"; }
+    const char* name() const override { return "скелет"; }
 };
 
 std::unique_ptr<Monster> make_monster(char symbol, int x, int y);

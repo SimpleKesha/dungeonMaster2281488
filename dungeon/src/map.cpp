@@ -1,4 +1,4 @@
-#include "map.hpp"
+﻿#include "map.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -17,7 +17,7 @@ LevelError::LevelError(LoadStatus status, int line)
 std::string LevelError::describe(LoadStatus status, int line) {
     std::string text = Map::status_text(status);
     if (line > 0) {
-        text += " (line " + std::to_string(line) + ")";
+        text += " (строка " + std::to_string(line) + ")";
     }
     return text;
 }
@@ -69,15 +69,15 @@ std::vector<std::string> Map::read_rows(std::istream& file) {
 // исключение вылетит, пока выделять ещё нечего.
 Map::Map(int width, int height)
     : width_(width), height_(height),
-      name_("room " + std::to_string(width) + "x" + std::to_string(height)) {
+      name_("комната " + std::to_string(width) + "x" + std::to_string(height)) {
     if (width < MIN_SIDE || height < MIN_SIDE || width > MAX_WIDTH || height > MAX_HEIGHT) {
-        throw std::invalid_argument("invalid map size");
+        throw std::invalid_argument("недопустимый размер карты");
     }
     cells_ = new char[static_cast<std::size_t>(width_) * static_cast<std::size_t>(height_)];
     clear();
     ++live_count_;
     if (trace_) {
-        std::cout << "  [Map] created " << name_ << '\n';
+        std::cout << "  [Карта] создана " << name_ << '\n';
     }
 }
 
@@ -138,7 +138,7 @@ Map::Map(const std::string& path, MonsterList& monsters)
     monsters = std::move(found);
     ++live_count_;
     if (trace_) {
-        std::cout << "  [Map] loaded " << name_ << ", " << width_ << " x " << height_ << '\n';
+        std::cout << "  [Карта] загружена " << name_ << ", " << width_ << " x " << height_ << '\n';
     }
 }   // file закрывается здесь сам: деструктор std::ifstream
 
@@ -146,7 +146,7 @@ Map::~Map() {
     if (cells_ != nullptr) {
         --live_count_;   // пустая карта после перемещения клетками не владеет
         if (trace_) {
-            std::cout << "  [Map] destroyed " << name_ << '\n';
+            std::cout << "  [Карта] уничтожена " << name_ << '\n';
         }
     }
     delete[] cells_;   // парная форма к new[]; delete[] от nullptr ничего не делает
@@ -170,7 +170,7 @@ void Map::take_from(Map& other) {
 Map::Map(Map&& other) noexcept {
     take_from(other);
     if (trace_) {
-        std::cout << "  [Map] moved " << name_ << " to a new object\n";
+        std::cout << "  [Карта] перемещена " << name_ << " в новый объект\n";
     }
 }
 
@@ -184,13 +184,13 @@ Map& Map::operator=(Map&& other) noexcept {
     if (cells_ != nullptr) {
         --live_count_;
         if (trace_) {
-            std::cout << "  [Map] destroyed " << name_ << " (replaced)\n";
+            std::cout << "  [Карта] уничтожена " << name_ << " (заменена)\n";
         }
     }
     delete[] cells_;
     take_from(other);
     if (trace_) {
-        std::cout << "  [Map] moved " << name_ << " into an existing object\n";
+        std::cout << "  [Карта] перемещена " << name_ << " в существующий объект\n";
     }
     return *this;
 }
@@ -230,11 +230,11 @@ bool Map::walkable(int x, int y) const {
 const char* Map::status_text(LoadStatus status) {
     switch (status) {
     case LoadStatus::not_found:
-        return "file not found";
+        return "файл не найден";
     case LoadStatus::bad_format:
-        return "corrupted format";
+        return "испорченный формат";
     case LoadStatus::bad_size:
-        return "invalid size";
+        return "недопустимый размер";
     }
-    return "unknown error";
+    return "неизвестная ошибка";
 }

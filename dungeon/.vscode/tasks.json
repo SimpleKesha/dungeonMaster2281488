@@ -2,6 +2,24 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "Сборка (MSVC)",
+            "type": "shell",
+            "command": "${workspaceFolder}\\.vscode\\build-msvc.bat",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$msCompile"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            }
+        },
+        {
             "label": "Сборка (g++)",
             "type": "shell",
             "command": "${workspaceFolder}\\build.bat",
@@ -9,10 +27,7 @@
                 "cwd": "${workspaceFolder}"
             },
             "problemMatcher": ["$gcc"],
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            },
+            "group": "build",
             "presentation": {
                 "reveal": "always",
                 "panel": "shared",
@@ -27,7 +42,7 @@
             "options": {
                 "cwd": "${workspaceFolder}"
             },
-            "dependsOn": "Сборка (g++)",
+            "dependsOn": "Сборка (MSVC)",
             "problemMatcher": [],
             "presentation": {
                 "reveal": "always",
@@ -42,7 +57,7 @@
             "options": {
                 "cwd": "${workspaceFolder}"
             },
-            "dependsOn": "Сборка (g++)",
+            "dependsOn": "Сборка (MSVC)",
             "problemMatcher": [],
             "presentation": {
                 "reveal": "always",

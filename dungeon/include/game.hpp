@@ -96,6 +96,14 @@ private:
     // Практика 14: сводка по выборкам.
     void command_summary() const;
 
+    // Секретное окно читов (команда ka) и сами читы.
+    void command_secret_window() const;
+    void command_next_floor();
+    void command_cheat_heal();
+    void command_cheat_gold();
+    void command_cheat_items();
+    void command_cheat_kill();
+
     // Селит до n монстров в свободные клетки. Возвращает, сколько поселено.
     int spawn_monsters(int n);
 

@@ -8,9 +8,15 @@
 
 namespace {
 
-// Названия состояний в порядке битов: элемент номер i описывает бит номер i.
-const char* const STATE_NAMES[Hero::STATE_COUNT] = {
+// Ключи состояний для ввода командных слов. Остаются латиницей: команды
+// в консоли набираются латиницей, а сообщения выводятся по-русски.
+const char* const STATE_KEYS[Hero::STATE_COUNT] = {
     "poisoned", "blinded", "invisible", "petrified", "burning", "asleep"
+};
+
+// Названия состояний для вывода на экран: элемент номер i описывает бит i.
+const char* const STATE_TITLES[Hero::STATE_COUNT] = {
+    "отравлен", "ослеплён", "невидим", "окаменел", "горит", "спит"
 };
 
 // Номера битов: яд и слепоту снимают противоядие и факел, яд и огонь
@@ -40,12 +46,12 @@ Hero::Hero(int x, int y, int hp)
 void Hero::act(Game&) {
     if (has_state(STATE_POISONED)) {
         take_damage(POISON_DAMAGE);
-        std::cout << "The poison takes " << POISON_DAMAGE << " health. Health: " << hp()
+        std::cout << "Яд отнимает " << POISON_DAMAGE << " здоровья. Здоровье: " << hp()
                   << " / " << hp_max() << '\n';
     }
     if (has_state(STATE_BURNING)) {
         take_damage(FIRE_DAMAGE);
-        std::cout << "The fire takes " << FIRE_DAMAGE << " health. Health: " << hp()
+        std::cout << "Огонь отнимает " << FIRE_DAMAGE << " здоровья. Здоровье: " << hp()
                   << " / " << hp_max() << '\n';
     }
 }
@@ -83,26 +89,26 @@ bool Hero::move(Direction direction, Map& map) {
     if (map.tile(nx, ny) == Map::GOLD) {
         gold_ += GOLD_PER_PILE;
         map.set_tile(nx, ny, Map::FLOOR);
-        std::cout << "The hero picks up " << GOLD_PER_PILE << " gold. Total: " << gold_ << '\n';
+        std::cout << "Герой подобрал " << GOLD_PER_PILE << " золота. Всего: " << gold_ << '\n';
     }
     if (map.tile(nx, ny) == Map::EXIT) {
-        std::cout << "Here is the exit to the next floor. Going down comes later.\n";
+        std::cout << "Здесь выход на следующий этаж. Спуск — по команде eh.\n";
     }
     return true;
 }
 
 const char* Hero::item_name(int number) const {
     if (number < 1 || number > item_count()) {
-        return "unknown item";
+        return "неизвестный предмет";
     }
     Item item = items_[static_cast<std::size_t>(number - 1)];
     if (item == Item::potion) {
-        return "healing potion";
+        return "лечебное зелье";
     }
     if (item == Item::antidote) {
-        return "antidote";
+        return "противоядие";
     }
-    return "torch";
+    return "факел";
 }
 
 bool Hero::use_item(int number) {
@@ -125,7 +131,7 @@ bool Hero::use_item(int number) {
 
 int Hero::state_number(const std::string& word) {
     for (int i = 0; i < STATE_COUNT; ++i) {
-        if (word == STATE_NAMES[i]) {   // std::string сравнивается по содержимому
+        if (word == STATE_KEYS[i]) {   // std::string сравнивается по содержимому
             return i;
         }
     }
@@ -134,15 +140,13 @@ int Hero::state_number(const std::string& word) {
 
 void Hero::check_state(int number) {
     if (number < 0 || number >= STATE_COUNT) {
-        throw std::out_of_range("no such hero state");
+        throw std::out_of_range("такого состояния у героя нет");
     }
 }
 
-// Раньше неверный номер читал чужую память за концом массива имён,
-// а сдвиг 1u << 40 — неопределённое поведение. Теперь он отвергается.
 const char* Hero::state_name(int number) {
     check_state(number);
-    return STATE_NAMES[number];
+    return STATE_TITLES[number];
 }
 
 bool Hero::has_state(int number) const {
@@ -163,24 +167,24 @@ void Hero::toggle_state(int number) {
 
 void Hero::print_status() const {
     double percent = static_cast<double>(hp()) / hp_max() * 100.0;
-    std::cout << "Health: " << hp() << " / " << hp_max() << " (" << std::fixed
+    std::cout << "Здоровье: " << hp() << " / " << hp_max() << " (" << std::fixed
               << std::setprecision(1) << percent << "%)\n";
-    std::cout << "Attack: " << static_cast<int>(attack_) << ", gold: " << gold_
-              << ", floor: " << depth_ << '\n';
-    std::cout << "States:";
+    std::cout << "Урон: " << static_cast<int>(attack_) << ", золото: " << gold_
+              << ", этаж: " << depth_ << '\n';
+    std::cout << "Состояния:";
     bool any = false;
     for (int i = 0; i < STATE_COUNT; ++i) {
         if (has_state(i)) {
-            std::cout << ' ' << STATE_NAMES[i];
+            std::cout << ' ' << STATE_TITLES[i];
             any = true;
         }
     }
-    std::cout << (any ? "" : " none") << '\n';
+    std::cout << (any ? "" : " нет") << '\n';
 }
 
 void Hero::print_inventory() const {
     if (items_.empty()) {
-        std::cout << "The bag is empty.\n";
+        std::cout << "Сумка пуста.\n";
         return;
     }
     for (int i = 1; i <= item_count(); ++i) {

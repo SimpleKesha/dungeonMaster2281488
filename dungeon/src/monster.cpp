@@ -1,4 +1,4 @@
-#include "monster.hpp"
+﻿#include "monster.hpp"
 
 #include <cstdlib>
 #include <stdexcept>
@@ -12,17 +12,17 @@ int Monster::created_count_ = 0;
 Monster::Monster(int x, int y, int hp_max, int attack, MoveRule rule)
     : Creature(x, y, hp_max), attack_(attack), rule_(std::move(rule)) {
     if (attack <= 0) {
-        throw std::invalid_argument("monster attack must be positive");
+        throw std::invalid_argument("урон монстра должен быть положительным");
     }
     if (!rule_) {
-        throw std::invalid_argument("monster rule must not be empty");
+        throw std::invalid_argument("правило хода не может быть пустым");
     }
     ++created_count_;
 }
 
 void Monster::set_rule(MoveRule rule) {
     if (!rule) {
-        throw std::invalid_argument("monster rule must not be empty");
+        throw std::invalid_argument("правило хода не может быть пустым");
     }
     rule_ = std::move(rule);
 }

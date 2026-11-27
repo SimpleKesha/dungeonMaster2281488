@@ -46,42 +46,40 @@ bool direction_from_word(const std::string& word, Hero::Direction& out) {
     return false;
 }
 
-// Направление из слова-аргумента (с переводом в нижний регистр). При ошибке
-// печатает сообщение и возвращает false.
 bool direction_argument(std::string* word, const char* command, Hero::Direction& out) {
     if (word == nullptr) {
-        std::cout << "Where? Example: " << command << " north\n";
+        std::cout << "Куда? Пример: " << command << " north\n";
         return false;
     }
     to_lower(*word);
     if (!direction_from_word(*word, out)) {
-        std::cout << "Unknown direction: " << *word << ". Known: north, south, east, west.\n";
+        std::cout << "Неизвестное направление: " << *word
+                  << ". Известны: north, south, east, west.\n";
         return false;
     }
     return true;
 }
 
-// Неотрицательное число из слова по цифрам, как command_parse_number
-// в версии на C. При ошибке печатает то же сообщение и возвращает false.
+// Неотрицательное число из слова по цифрам. При ошибке печатает сообщение.
 bool number_argument(const std::string* word, const char* example, int& out) {
     const char* error = nullptr;
     if (word == nullptr || word->empty()) {
-        error = "A number is missing";
+        error = "Число не указано";
     }
     int value = 0;
     for (std::size_t i = 0; error == nullptr && i < word->size(); ++i) {
         char c = (*word)[i];
         if (c < '0' || c > '9') {
-            error = "Not a number: digits only";
+            error = "Это не число: нужны только цифры";
         } else if (value > (INT_MAX - (c - '0')) / 10) {
             // Проверка до умножения: переполнение знакового int — неопределённое поведение.
-            error = "The number is too large";
+            error = "Число слишком большое";
         } else {
             value = value * 10 + (c - '0');
         }
     }
     if (error != nullptr) {
-        std::cout << error << ". Example: " << example << '\n';
+        std::cout << error << ". Пример: " << example << '\n';
         return false;
     }
     out = value;
@@ -91,33 +89,28 @@ bool number_argument(const std::string* word, const char* example, int& out) {
 } // namespace
 
 void Game::print_commands() {
-    std::cout << "Commands (short form in parentheses):\n";
-    std::cout << "  go <where>, north (n), south (s), east (e), west (w) - step\n";
-    std::cout << "  look (l) - map; check (c) - is the exit reachable; cell - what is underfoot\n";
-    std::cout << "  status (st), inventory (i), use <number> (u) - use an item\n";
-    std::cout << "  attack <where> (a) - hit a monster next to you; monsters (m) - list\n";
-    std::cout << "  level <file> - load a level; spawn <N> - add monsters\n";
-    std::cout << "  hit <N>, on/off/toggle <state>\n";
-    std::cout << "  rule <name> - change the move rule of all monsters;\n";
-    std::cout << "  summary (sum) - alive monsters, nearby monsters, their damage\n";
+    std::cout << "Команды (в скобках — короткая форма):\n";
+    std::cout << "  go <куда>, north (n), south (s), east (e), west (w) - шаг\n";
+    std::cout << "  look (l) - карта; check (c) - достижим ли выход; cell - что под ногами\n";
+    std::cout << "  status (st), inventory (i), use <номер> (u) - использовать предмет\n";
+    std::cout << "  attack <куда> (a) - ударить монстра рядом; monsters (m) - список\n";
+    std::cout << "  level <файл> - загрузить уровень; spawn <N> - добавить монстров\n";
+    std::cout << "  hit <N>, on/off/toggle <состояние>\n";
+    std::cout << "  rule <имя> - сменить правило хода у всех монстров\n";
+    std::cout << "  summary (sum) - сводка: живые, рядом, их урон\n";
     std::cout << "  help (h), quit (q)\n";
-    std::cout << "Monsters: g - goblin, b - bat, s - skeleton. Their behaviour is a rule\n";
-    std::cout << "stored in the monster, so it can be replaced while the game runs.\n";
-    std::cout << "Rules: toward, away, stand, random, drunken.\n";
+    std::cout << "Монстры: g - гоблин, b - летучая мышь, s - скелет. Их поведение -\n";
+    std::cout << "правило внутри монстра, его можно заменить во время игры.\n";
+    std::cout << "Правила: toward, away, stand, random, drunken.\n";
 }
 
 // map_ создаётся в списке инициализации: если размер неверный, конструктор
 // карты бросит исключение, и тело конструктора игры даже не начнётся.
-// hero_ — после карты, на стартовой клетке пустой комнаты (1, 1).
 Game::Game(int width, int height, unsigned int seed)
     : map_(width, height), hero_(map_.start_x(), map_.start_y()) {
     if (!generator_.generate(map_, seed)) {
-        // Исключение из тела конструктора: уже созданные поля — карта,
-        // список, генератор — разрушатся сами, и клетки карты освободятся.
-        throw std::runtime_error("cannot build a passable level of this size");
+        throw std::runtime_error("невозможно построить проходимый уровень такого размера");
     }
-    // Монстры селятся сразу после генерации. Вид каждого тоже берётся
-    // из rand, поэтому клетки монстров уже не те, что в версии на C.
     spawn_monsters(map_.width() * map_.height() / 100 + 1);
 }
 
@@ -133,13 +126,9 @@ int Game::spawn_monsters(int n) {
     int placed = 0;
     int attempts = 0;
     while (placed < n && attempts < n * 20) {
-        // Две координаты — двумя инструкциями: порядок вычисления
-        // аргументов не определён, а так он один на всех компиляторах.
         int x = 1 + std::rand() % (map_.width() - 2);
         int y = 1 + std::rand() % (map_.height() - 2);
         ++attempts;
-        // add сам отказывает, если клетка занята другим монстром.
-        // Вид монстра — случайный; создаёт его make_monster.
         if (map_.tile(x, y) == Map::FLOOR && !(x == hero_.x() && y == hero_.y())
             && monsters_.add(make_monster(random_monster_symbol(), x, y))) {
             ++placed;
@@ -155,19 +144,16 @@ bool Game::free_cell(int x, int y) const {
 
 void Game::hit_hero(const Monster& attacker) {
     hero_.take_damage(attacker.attack());
-    // name() — виртуальный вызов: игра не знает, кто именно её ударил.
-    std::cout << "The " << attacker.name() << " hits the hero for " << attacker.attack()
-              << ". Health: " << hero_.hp() << " / " << hero_.hp_max() << '\n';
+    std::cout << attacker.name() << " бьёт героя на " << attacker.attack()
+              << ". Здоровье: " << hero_.hp() << " / " << hero_.hp_max() << '\n';
 }
 
 bool Game::end_turn() {
     ++turns_;
     hero_.act(*this);
-    // Каждое существо делает свой ход через виртуальный вызов. Ни одной
-    // проверки вида монстра: новый вид не потребует менять эту функцию.
     monsters_.act_all(*this);
     if (!hero_.alive()) {
-        std::cout << "The hero is dead.\n";
+        std::cout << "Герой погиб.\n";
         return false;
     }
     return true;
@@ -179,11 +165,11 @@ bool Game::command_move(Hero::Direction direction) {
     int ty = 0;
     hero_.target(direction, tx, ty);
     if (monsters_.find(tx, ty) >= 0) {
-        std::cout << "A monster blocks the way. Attack: attack <where>\n";
+        std::cout << "Монстр преграждает путь. Атакуйте: attack <куда>\n";
         return true;
     }
     if (!hero_.move(direction, map_)) {
-        std::cout << "There is a wall.\n";
+        std::cout << "Там стена.\n";
         return true;
     }
     bool alive = end_turn();
@@ -201,19 +187,18 @@ bool Game::command_attack(std::string* argument) {
     hero_.target(direction, tx, ty);
     int index = monsters_.find(tx, ty);
     if (index < 0) {
-        std::cout << "Nobody there.\n";
+        std::cout << "Никого нет.\n";
         return true;
     }
     // Имя — до удара: погибший монстр будет уже удалён из списка.
     std::string name = monsters_.at(index).name();
-    // Удар и уборка мёртвого — одним методом списка: игра не может забыть
-    // убрать мёртвого монстра, потому что убирает не она.
     int left = monsters_.hit(index, hero_.attack());
     if (left > 0) {
-        std::cout << "Hit! The " << name << " has " << left << " health left.\n";
+        std::cout << "Удар! У монстра (" << name << ") осталось " << left
+                  << " здоровья.\n";
     } else {
-        std::cout << "The " << name << " is defeated. Monsters left: " << monsters_.count()
-                  << '\n';
+        std::cout << "Монстр повержен: " << name << ". Осталось монстров: "
+                  << monsters_.count() << '\n';
     }
     return end_turn();
 }
@@ -221,52 +206,43 @@ bool Game::command_attack(std::string* argument) {
 void Game::command_cell() const {
     int x = hero_.x();
     int y = hero_.y();
-    std::cout << "Cell (" << x << ", " << y << "): symbol '" << map_.tile(x, y) << "', "
-              << (map_.walkable(x, y) ? "walkable" : "not walkable") << '\n';
+    std::cout << "Клетка (" << x << ", " << y << "): символ '" << map_.tile(x, y) << "', "
+              << (map_.walkable(x, y) ? "проходима" : "непроходима") << '\n';
 }
 
 void Game::command_check() {
     bool found = search_.run(map_, hero_.x(), hero_.y());
-    std::cout << (found ? "The exit is reachable." : "The exit is unreachable.") << '\n';
-    std::cout << "Cells visited: " << search_.cells() << ", recursion depth: "
+    std::cout << (found ? "Выход достижим." : "Выход недостижим.") << '\n';
+    std::cout << "Клеток посещено: " << search_.cells() << ", глубина рекурсии: "
               << search_.depth() << '\n';
 }
 
-// Загрузка уровня во время игры. При ошибке карта и монстры не меняются,
-// и игра продолжается на прежнем уровне.
+// Загрузка уровня во время игры. При ошибке карта и монстры не меняются.
 void Game::command_level(const std::string* path) {
     if (path == nullptr) {
-        std::cout << "Which file? Example: level levels/cave.txt\n";
+        std::cout << "Какой файл? Пример: level levels/cave.txt\n";
         return;
     }
-    // Новый уровень строится в отдельных объектах. Если файл испорчен,
-    // конструктор бросит исключение, новых объектов не будет, а текущие
-    // карта и монстры останутся какими были.
     try {
         MonsterList monsters;
         Map map(*path, monsters);
-        // Перемещающее присваивание: старые клетки освобождаются, новые
-        // переходят к map_ без копирования. После этого map — пустая
-        // карта, и её деструктор в конце блока ничего не освободит.
         map_ = std::move(map);
         monsters_ = std::move(monsters);
     } catch (const LevelError& error) {
-        std::cout << "Level " << *path << " not loaded: " << error.what()
-                  << "\nThe game goes on at the previous level.\n";
+        std::cout << "Уровень " << *path << " не загружен: " << error.what()
+                  << "\nИгра продолжается на прежнем уровне.\n";
         return;
     }
-    // Старт новой карты проходим по её инварианту, поэтому place_at
-    // здесь не откажет.
     hero_.place_at(map_, map_.start_x(), map_.start_y());
-    std::cout << "Level loaded " << *path << ": " << map_.width() << " x " << map_.height()
-              << ", monsters " << monsters_.count() << '\n';
+    std::cout << "Уровень загружен " << *path << ": " << map_.width() << " x "
+              << map_.height() << ", монстров " << monsters_.count() << '\n';
     draw();
 }
 
 void Game::command_spawn(const std::string* argument) {
     int number = 0;
     if (number_argument(argument, "spawn 10", number)) {
-        std::cout << "Monsters added: " << spawn_monsters(number) << '\n';
+        std::cout << "Добавлено монстров: " << spawn_monsters(number) << '\n';
     }
 }
 
@@ -276,42 +252,40 @@ void Game::command_use(const std::string* argument) {
         return;
     }
     if (number < 1 || number > hero_.item_count()) {
-        std::cout << "No item number " << number << " in the bag. Items: "
+        std::cout << "В сумке нет предмета номер " << number << ". Предметов: "
                   << hero_.item_count() << '\n';
         return;
     }
-    std::cout << "The hero uses: " << hero_.item_name(number) << '\n';
+    std::cout << "Герой использует: " << hero_.item_name(number) << '\n';
     hero_.use_item(number);
-    std::cout << "Health: " << hero_.hp() << " / " << hero_.hp_max() << '\n';
+    std::cout << "Здоровье: " << hero_.hp() << " / " << hero_.hp_max() << '\n';
 }
 
-// Наносит урон из аргумента. Возвращает false, если герой погиб.
 bool Game::command_hit(const std::string* argument) {
     int damage = 0;
     if (!number_argument(argument, "hit 7", damage)) {
         return true;
     }
     hero_.take_damage(damage);
-    std::cout << "The hero takes " << damage << " damage. Health: " << hero_.hp() << " / "
-              << hero_.hp_max() << '\n';
+    std::cout << "Герой получает " << damage << " урона. Здоровье: " << hero_.hp()
+              << " / " << hero_.hp_max() << '\n';
     if (!hero_.alive()) {
-        std::cout << "The hero is dead.\n";
+        std::cout << "Герой погиб.\n";
         return false;
     }
     return true;
 }
 
-// Команды on, off и toggle: ставят, снимают или переключают бит состояния.
 void Game::command_state(const std::string& command, std::string* argument) {
     if (argument == nullptr) {
-        std::cout << "Which state? Example: " << command << " poisoned\n";
+        std::cout << "Какое состояние? Пример: " << command << " poisoned\n";
         return;
     }
     to_lower(*argument);
     int number = Hero::state_number(*argument);
     if (number < 0) {
-        std::cout << "No state " << *argument << ". Known: poisoned, blinded, invisible,\n";
-        std::cout << "petrified, burning, asleep\n";
+        std::cout << "Нет состояния " << *argument << ". Известны:\n";
+        std::cout << "poisoned, blinded, invisible, petrified, burning, asleep\n";
         return;
     }
     if (command == "on") {
@@ -321,32 +295,31 @@ void Game::command_state(const std::string& command, std::string* argument) {
     } else {
         hero_.toggle_state(number);
     }
-    std::cout << "Hero is " << Hero::state_name(number) << ": "
-              << (hero_.has_state(number) ? "yes" : "no") << '\n';
+    std::cout << "Герой " << Hero::state_name(number) << ": "
+              << (hero_.has_state(number) ? "да" : "нет") << '\n';
 }
 
-// Практика 13: одно правило — всем монстрам. Ветвлений по видам нет:
-// меняется значение поля, а не класс объекта.
+// Практика 13: одно правило — всем монстрам.
 void Game::command_rule(const std::string* argument) {
     if (argument == nullptr) {
         int count = 0;
         const char* const* names = rules::known_names(count);
-        std::cout << "Which rule? Known:";
+        std::cout << "Какое правило? Известны:";
         for (int i = 0; i < count; ++i) {
             std::cout << ' ' << names[i];
         }
-        std::cout << "\nExample: rule drunken\n";
+        std::cout << "\nПример: rule drunken\n";
         return;
     }
     std::string word = *argument;
     to_lower(word);
     MoveRule rule = rules::by_name(word);
     if (!rule) {
-        std::cout << "Unknown rule: " << word << ". Example: rule random\n";
+        std::cout << "Неизвестное правило: " << word << ". Пример: rule random\n";
         return;
     }
     const int changed = monsters_.set_rule_all(rule);
-    std::cout << "Move rule of " << changed << " monster(s) is now: " << word << '\n';
+    std::cout << "Правило хода " << changed << " монстров теперь: " << word << '\n';
 }
 
 // Практика 14: всё считается выборками над списком монстров.
@@ -355,17 +328,80 @@ void Game::command_summary() const {
     const std::vector<const Monster*> nearby =
         queries::alive_near_hero(monsters_, hero_, NEAR_RADIUS);
 
-    std::cout << "Summary:\n";
-    std::cout << "  monsters alive: " << living.size() << '\n';
-    std::cout << "  within " << NEAR_RADIUS << " cells of the hero: " << nearby.size() << '\n';
-    std::cout << "  total health: " << queries::total_health(living) << '\n';
-    std::cout << "  damage per turn: " << queries::total_damage(living) << '\n';
-    std::cout << "  damage per turn nearby: " << queries::total_damage(nearby) << '\n';
+    std::cout << "Сводка:\n";
+    std::cout << "  живых монстров: " << living.size() << '\n';
+    std::cout << "  в радиусе " << NEAR_RADIUS << " клеток от героя: " << nearby.size() << '\n';
+    std::cout << "  суммарное здоровье: " << queries::total_health(living) << '\n';
+    std::cout << "  урон за ход: " << queries::total_damage(living) << '\n';
+    std::cout << "  урон за ход от ближних: " << queries::total_damage(nearby) << '\n';
 }
 
-bool Game::execute(std::vector<std::string>& words) {    const std::string& name = words[0];
-    // Аргумент — указатель на второе слово или nullptr, если его нет:
-    // так «аргумента нет» отличается от пустого аргумента.
+// ---------------------------------------------------------------------------
+// Секретное окно читов: команда ka. Читы не описаны в help и не влияют
+// на обычные правила игры, пока их не введут.
+// ---------------------------------------------------------------------------
+
+void Game::command_secret_window() const {
+    std::cout << "\n";
+    std::cout << "==================================================\n";
+    std::cout << "            СЕКРЕТНОЕ ОКНО ЧИТОВ\n";
+    std::cout << "==================================================\n";
+    std::cout << "  eh      - спуститься на следующий этаж\n";
+    std::cout << "  hp      - восстановить здоровье полностью\n";
+    std::cout << "  gold    - добавить 100 золота\n";
+    std::cout << "  items   - выдать зелье, противоядие и факел\n";
+    std::cout << "  kill    - убрать всех монстров с карты\n";
+    std::cout << "  spawn N - добавить N монстров (обычная команда)\n";
+    std::cout << "  ka      - показать это окно ещё раз\n";
+    std::cout << "==================================================\n";
+    std::cout << "  В help этих команд нет.\n";
+    std::cout << "==================================================\n\n";
+}
+
+void Game::command_next_floor() {
+    Map fresh(map_.width(), map_.height());
+    if (!generator_.generate(fresh, static_cast<unsigned int>(std::rand()))) {
+        std::cout << "Не удалось построить новый этаж, остаёмся здесь.\n";
+        return;
+    }
+    map_ = std::move(fresh);
+    monsters_.clear();
+    hero_.place_at(map_, map_.start_x(), map_.start_y());
+    hero_.descend();
+    const int placed = spawn_monsters(map_.width() * map_.height() / 100 + 1);
+    std::cout << "Спуск на этаж " << hero_.depth() << ". Монстров на этаже: "
+              << placed << "\n";
+    draw();
+}
+
+void Game::command_cheat_heal() {
+    hero_.restore_health();
+    std::cout << "Здоровье восстановлено: " << hero_.hp() << " / " << hero_.hp_max()
+              << '\n';
+}
+
+void Game::command_cheat_gold() {
+    hero_.gain_gold(100);
+    std::cout << "Добавлено 100 золота.\n";
+}
+
+void Game::command_cheat_items() {
+    hero_.give_item(Hero::Item::potion);
+    hero_.give_item(Hero::Item::antidote);
+    hero_.give_item(Hero::Item::torch);
+    std::cout << "Выданы предметы. В сумке: " << hero_.item_count() << '\n';
+    hero_.print_inventory();
+}
+
+void Game::command_cheat_kill() {
+    const int removed = monsters_.count();
+    monsters_.clear();
+    std::cout << "Монстров убрано с карты: " << removed << '\n';
+}
+
+bool Game::execute(std::vector<std::string>& words) {
+    const std::string& name = words[0];
+    // Аргумент — указатель на второе слово или nullptr, если его нет.
     std::string* argument = words.size() > 1 ? &words[1] : nullptr;
     Hero::Direction direction = Hero::Direction::north;
     if (direction_from_word(name, direction)) {
@@ -402,12 +438,24 @@ bool Game::execute(std::vector<std::string>& words) {    const std::string& name
         command_rule(argument);
     } else if (is_command(name, "summary", "sum")) {
         command_summary();
+    } else if (name == "ka") {
+        command_secret_window();
+    } else if (name == "eh") {
+        command_next_floor();
+    } else if (name == "hp") {
+        command_cheat_heal();
+    } else if (name == "gold") {
+        command_cheat_gold();
+    } else if (name == "items") {
+        command_cheat_items();
+    } else if (name == "kill") {
+        command_cheat_kill();
     } else if (is_command(name, "help", "h")) {
         print_commands();
     } else if (is_command(name, "quit", "q")) {
         return false;
     } else {
-        std::cout << "Unknown command: " << name << ". Type help.\n";
+        std::cout << "Неизвестная команда: " << name << ". Введите help.\n";
     }
     return true;
 }

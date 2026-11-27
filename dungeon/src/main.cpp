@@ -6,27 +6,27 @@
 #include <utility>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>   // SetConsoleOutputCP: правильная кодировка в консоли
+#endif
+
 #include "game.hpp"
 
-// Практика 12: герой и монстры — наследники абстрактного класса Creature,
-// монстры трёх видов ходят сами после каждого хода игрока. Опыт 8 в demo —
-// виртуальные вызовы и виртуальный деструктор.
-//
-// Практика 11: поля всех классов закрыты, у каждого класса записан инвариант,
-// отрисовка вынесена из карты в класс MapView. Опыт 7 в demo пробует
-// нарушить инварианты снаружи.
-//
-// Практика 10: карта произвольного размера или из файла; память под клетки
-// выделяет конструктор, освобождает деструктор. Явного освобождения памяти
-// вне деструкторов в программе нет, кроме опыта 3 в demo, где объект
-// нарочно создан в куче.
+// Практика 12: герой и монстры — наследники абстрактного класса Creature.
+// Практика 13: поведение монстра хранится как правило и меняется на ходу.
+// Практика 14: сводки считаются выборками (filter, map, reduce).
 //
 //   ./dungeon                    — спросит размер и построит случайный уровень
 //   ./dungeon levels/cave.txt    — уровень из файла
 //   ./dungeon demo               — опыты со временем жизни объектов
 //
-// main только читает строки и передаёт их игре. Ни карта, ни герой ввода
-// не читают.
+// main только читает строки и передаёт их игре.
 
 namespace {
 
@@ -65,7 +65,7 @@ void play(Game& game) {
 
     bool running = true;
     while (running) {
-        std::cout << "\nTurn " << game.turns() << " > " << std::flush;
+        std::cout << "\nХод " << game.turns() << " > " << std::flush;
         std::string line;
         if (!std::getline(std::cin, line)) {
             running = false;   // конец ввода
@@ -84,24 +84,19 @@ void play(Game& game) {
             }
         }
     }
-    std::cout << "\nGame over. Turns made: " << game.turns() << '\n';
+    std::cout << "\nИгра окончена. Ходов сделано: " << game.turns() << '\n';
 }
 
 // Спрашивает размер случайного уровня, пока ответ негоден, строит уровень
-// и играет на нём. Возвращает код завершения программы.
-//
-// Игра создаётся внутри блока try: если размер неверный, конструктор
-// бросает исключение, и объекта нет — освобождать нечего. Если всё удалось,
-// игра живёт до конца блока, а при выходе из него деструктор карты
-// освобождает клетки сам, на каком бы пути ни закончилась игра.
+// и играет на нём.
 int play_random_level() {
     bool played = false;
     bool input_ended = false;
     while (!played && !input_ended) {
-        std::cout << "Dungeon size: width and height, optionally a seed\n"
-                  << "(width " << Map::MIN_SIDE << "-" << Map::MAX_WIDTH
-                  << ", height " << Map::MIN_SIDE << "-" << Map::MAX_HEIGHT
-                  << ", e.g. 40 15 7): " << std::flush;
+        std::cout << "Размер подземелья: ширина и высота, можно добавить зерно\n"
+                  << "(ширина " << Map::MIN_SIDE << "-" << Map::MAX_WIDTH
+                  << ", высота " << Map::MIN_SIDE << "-" << Map::MAX_HEIGHT
+                  << ", например 40 15 7): " << std::flush;
         std::string line;
         int width = 0;
         int height = 0;
@@ -109,7 +104,7 @@ int play_random_level() {
         if (!std::getline(std::cin, line)) {
             input_ended = true;
         } else if (!parse_size(line, width, height, seed)) {
-            std::cout << "Two or three numbers separated by spaces are needed.\n\n";
+            std::cout << "Нужно два или три числа через пробел.\n\n";
         } else {
             try {
                 Game game(width, height, seed);
@@ -118,107 +113,94 @@ int play_random_level() {
             } catch (const std::exception&) {
                 // invalid_argument — неверный размер, runtime_error — проходимый
                 // уровень не получился. Для игрока это одно и то же.
-                std::cout << "Level not built: invalid size.\n\n";
+                std::cout << "Уровень не построен: неверный размер.\n\n";
             }
         }
     }
     if (input_ended) {
-        std::cout << "\nGoodbye.\n";
+        std::cout << "\nДо встречи.\n";
     }
-    return 0;   // конец ввода при вопросе о размере — не ошибка
+    return 0;
 }
 
-// Уровень из файла. Ошибка файла, заданного при запуске, — ошибка запуска:
-// в stderr и код 1.
+// Уровень из файла. Ошибка файла, заданного при запуске, — ошибка запуска.
 int play_level_file(const char* path) {
     try {
         Game game(path);
         play(game);
     } catch (const LevelError& error) {
-        // Сюда исключение пришло из конструктора карты: объекта game нет,
-        // и деструкторы не вызывались — освобождать нечего.
-        std::cerr << "Level " << path << " not loaded: " << error.what() << ".\n";
-        std::cout << "\nGoodbye.\n";
+        std::cerr << "Уровень " << path << " не загружен: " << error.what() << ".\n";
+        std::cout << "\nДо встречи.\n";
         return 1;
     }
     return 0;
 }
 
-// Опыт 7: попытки нарушить инварианты открытыми вызовами. Каждая либо
-// отвергнута, либо приведена к допустимому состоянию.
+// Опыт 7: попытки нарушить инварианты открытыми вызовами.
 void try_to_break() {
-    std::cout << "7. Trying to break the invariants from outside:\n";
+    std::cout << "7. Попытки нарушить инварианты снаружи:\n";
     try {
         Hero broken(1, 1, -5);
-        std::cout << "  a hero with health -5 was created - the invariant is broken!\n";
+        std::cout << "  герой со здоровьем -5 создан — инвариант нарушен!\n";
     } catch (const std::invalid_argument& error) {
-        std::cout << "  Hero(1, 1, -5): rejected - " << error.what() << '\n';
+        std::cout << "  Hero(1, 1, -5): отвергнуто — " << error.what() << '\n';
     }
 
     Hero hero(1, 1, 20);
     hero.take_damage(-100);   // лечение через отрицательный урон
-    std::cout << "  take_damage(-100): health " << hero.hp() << " / " << hero.hp_max() << '\n';
+    std::cout << "  take_damage(-100): здоровье " << hero.hp() << " / " << hero.hp_max()
+              << '\n';
     hero.take_damage(1000);
-    std::cout << "  take_damage(1000): health " << hero.hp() << ", not negative\n";
+    std::cout << "  take_damage(1000): здоровье " << hero.hp() << ", не отрицательное\n";
     try {
         hero.set_state(40, true);
-        std::cout << "  state 40 was set - the invariant is broken!\n";
+        std::cout << "  состояние 40 установлено — инвариант нарушен!\n";
     } catch (const std::out_of_range& error) {
-        std::cout << "  set_state(40): rejected - " << error.what() << '\n';
+        std::cout << "  set_state(40): отвергнуто — " << error.what() << '\n';
     }
 
     Map map(8, 6);
-    std::cout << "  set_tile with 'X': " << (map.set_tile(3, 3, 'X') ? "done" : "rejected")
+    std::cout << "  set_tile с 'X': " << (map.set_tile(3, 3, 'X') ? "выполнено" : "отвергнуто")
               << '\n';
-    std::cout << "  a wall on the start cell: "
-              << (map.set_tile(map.start_x(), map.start_y(), Map::WALL) ? "done" : "rejected")
+    std::cout << "  стена на стартовой клетке: "
+              << (map.set_tile(map.start_x(), map.start_y(), Map::WALL) ? "выполнено"
+                                                                        : "отвергнуто")
               << '\n';
-    std::cout << "  place the hero into the border wall: "
-              << (hero.place_at(map, 0, 0) ? "done" : "rejected") << '\n';
+    std::cout << "  поставить героя в стену по краю: "
+              << (hero.place_at(map, 0, 0) ? "выполнено" : "отвергнуто") << '\n';
 
     MonsterList monsters;
-    int before = Monster::created_count();
+    const int before = Monster::created_count();
     monsters.add(make_monster('g', 2, 2));
-    std::cout << "  a second monster in the same cell: "
-              << (monsters.add(make_monster('s', 2, 2)) ? "added" : "rejected") << '\n';
-    std::cout << "  a monster of an unknown kind 'z': "
-              << (monsters.add(make_monster('z', 3, 3)) ? "added" : "rejected") << '\n';
-    std::cout << "  hit with damage 100: health left " << monsters.hit(0, 100)
-              << ", monsters in the list " << monsters.count() << '\n';
-    std::cout << "  monsters created in this experiment: " << Monster::created_count() - before
-              << ", total since the start: " << Monster::created_count() << '\n';
+    std::cout << "  второй монстр в той же клетке: "
+              << (monsters.add(make_monster('s', 2, 2)) ? "добавлен" : "отвергнут") << '\n';
+    std::cout << "  монстр неизвестного вида 'z': "
+              << (monsters.add(make_monster('z', 3, 3)) ? "добавлен" : "отвергнут") << '\n';
+    std::cout << "  удар с уроном 100: осталось здоровья " << monsters.hit(0, 100)
+              << ", монстров в списке " << monsters.count() << '\n';
+    std::cout << "  создано монстров в этом опыте: " << Monster::created_count() - before
+              << ", всего с начала: " << Monster::created_count() << '\n';
 }
 
-// Летучая мышь, которая сообщает о своём создании и разрушении. Нужна
-// только опыту 8: по её сообщениям видно, какие деструкторы вызваны.
+// Летучая мышь, которая сообщает о своём создании и разрушении.
+// Нужна только опыту 8: по её сообщениям видно, какие деструкторы вызваны.
 class TracedBat : public Bat {
 public:
     TracedBat(int x, int y)
         : Bat(x, y) {
-        std::cout << "  TracedBat created\n";
+        std::cout << "  TracedBat создана\n";
     }
 
     ~TracedBat() override {
-        std::cout << "  ~TracedBat: the destructor of the derived class ran\n";
+        std::cout << "  ~TracedBat: сработал деструктор наследника\n";
     }
 };
 
 // Опыт 8: полиморфизм. Существа разных видов в одном векторе указателей
 // на базовый класс; один цикл, ни одной проверки вида.
-//
-// Виртуальный деструктор. Монстр удаляется через std::unique_ptr<Creature>,
-// то есть через указатель на базу. Потому что ~Creature виртуальный,
-// delete находит деструктор настоящего класса — ~TracedBat, — и тот после
-// себя вызывает деструкторы базовых частей: ~Bat, ~Monster, ~Creature.
-//
-// Уберите virtual у ~Creature (и override у ~TracedBat) и запустите снова.
-// Сообщения ~TracedBat не будет: delete через указатель на Creature вызовет
-// только ~Creature, а всё, что принадлежит наследнику, не освободится.
-// Стандарт называет это неопределённым поведением; санитайзер адресов
-// останавливает программу с ошибкой new-delete-type-mismatch.
 void polymorphism() {
-    std::cout << "8. Creatures of different kinds in one vector of base pointers:\n";
-    int before = Creature::live_count();
+    std::cout << "8. Существа разных видов в одном векторе указателей на базу:\n";
+    const int before = Creature::live_count();
     {
         std::vector<std::unique_ptr<Creature>> creatures;
         creatures.push_back(std::make_unique<Hero>(1, 1));
@@ -226,55 +208,49 @@ void polymorphism() {
         creatures.push_back(std::make_unique<Skeleton>(3, 1));
         creatures.push_back(std::make_unique<TracedBat>(4, 1));
         for (const std::unique_ptr<Creature>& creature : creatures) {
-            // Один и тот же вызов — разный код: решает настоящий тип объекта.
-            std::cout << "  '" << creature->symbol() << "' " << creature->name() << ", health "
-                      << creature->hp() << '\n';
+            std::cout << "  '" << creature->symbol() << "' " << creature->name()
+                      << ", здоровье " << creature->hp() << '\n';
         }
-        std::cout << "  creatures alive: " << Creature::live_count() - before << '\n';
-        std::cout << "  removing the bat through a pointer to Creature:\n";
+        std::cout << "  живых существ: " << Creature::live_count() - before << '\n';
+        std::cout << "  удаляем мышь через указатель на Creature:\n";
         creatures.pop_back();
-        std::cout << "  creatures alive: " << Creature::live_count() - before << '\n';
+        std::cout << "  живых существ: " << Creature::live_count() - before << '\n';
     }   // деструкторы unique_ptr удаляют остальных
-    std::cout << "  after the block: " << Creature::live_count() - before << '\n';
+    std::cout << "  после блока: " << Creature::live_count() - before << '\n';
 }
 
 // Опыты со временем жизни. Map::set_trace включает сообщения из конструкторов,
-// деструктора и перемещений карты, Map::live_count показывает, сколько карт
-// владеют клетками.
+// деструктора и перемещений карты.
 void demo() {
     Map::set_trace(true);
 
-    std::cout << "1. A stack object is destroyed when the block ends:\n";
+    std::cout << "1. Объект на стеке уничтожается при выходе из блока:\n";
     {
         Map map(8, 6);
-        std::cout << "  inside the block, maps: " << Map::live_count() << '\n';
+        std::cout << "  внутри блока карт: " << Map::live_count() << '\n';
     }   // здесь вызывается деструктор map
-    std::cout << "  after the block, maps: " << Map::live_count() << "\n\n";
+    std::cout << "  после блока карт: " << Map::live_count() << "\n\n";
 
-    // Объекты на стеке создаются в порядке объявления и разрушаются
-    // в обратном: последний положенный на стек снимается первым.
-    std::cout << "2. Two objects in one block: created in order,\n";
-    std::cout << "   destroyed in reverse - the last created goes first:\n";
+    std::cout << "2. Два объекта в одном блоке: создаются по порядку,\n";
+    std::cout << "   уничтожаются в обратном — последний созданный первым:\n";
     {
         Map first(6, 5);
         Map second(7, 5);
     }
     std::cout << '\n';
 
-    // Объект в куче живёт, пока его не удалят delete: выход из блока
-    // его не касается. Забытый delete — утечка, деструктор не вызовется никогда.
-    std::cout << "3. A heap object lives until it is deleted explicitly:\n";
+    std::cout << "3. Объект в куче живёт, пока его не удалят явно:\n";
     Map* heap = nullptr;
     {
         heap = new Map(10, 5);
     }
-    std::cout << "  the block has ended, but the heap map is alive: maps "
-              << Map::live_count() << '\n';
-    delete heap;   // delete вызывает деструктор и освобождает память самого объекта
+    std::cout << "  блок закончился, а карта в куче жива: карт " << Map::live_count()
+              << '\n';
+    delete heap;
     heap = nullptr;
-    std::cout << "  after delete, maps: " << Map::live_count() << "\n\n";
+    std::cout << "  после delete карт: " << Map::live_count() << "\n\n";
 
-    std::cout << "4. Levels from files. On error no object is created and no memory is lost:\n";
+    std::cout << "4. Уровни из файлов. При ошибке объект не создаётся и память не теряется:\n";
     const char* const files[] = {
         "levels/cave.txt", "levels/windows.txt", "levels/empty.txt", "levels/ragged.txt",
         "levels/nohero.txt", "levels/badchar.txt", "levels/small.txt", "levels/wide.txt",
@@ -284,30 +260,28 @@ void demo() {
         try {
             MonsterList monsters;
             Map map(path, monsters);
-            std::cout << "    " << map.width() << " x " << map.height() << ", start ("
-                      << map.start_x() << ", " << map.start_y() << "), monsters "
+            std::cout << "    " << map.width() << " x " << map.height() << ", старт ("
+                      << map.start_x() << ", " << map.start_y() << "), монстров "
                       << monsters.count() << '\n';
         } catch (const LevelError& error) {
             std::cout << "  " << path << ": " << error.what() << '\n';
         }
     }
-    std::cout << "  maps after all attempts: " << Map::live_count() << "\n\n";
+    std::cout << "  карт после всех попыток: " << Map::live_count() << "\n\n";
 
-    // Перемещение передаёт клетки другому объекту: новой памяти нет,
-    // клетки не копируются. Источник остаётся пустой картой 0 на 0.
-    std::cout << "5. Moving: the cells change owner, nothing is copied:\n";
+    std::cout << "5. Перемещение: клетки меняют владельца, копирования нет:\n";
     {
         Map first(6, 5);
         Map second = std::move(first);   // перемещающий конструктор
-        std::cout << "  the source after the move: " << first.width() << " x "
-                  << first.height() << ", maps: " << Map::live_count() << '\n';
+        std::cout << "  источник после перемещения: " << first.width() << " x "
+                  << first.height() << ", карт: " << Map::live_count() << '\n';
         Map third(7, 5);
         third = std::move(second);       // перемещающее присваивание: 7x5 освобождается
-        std::cout << "  after the assignment, maps: " << Map::live_count() << '\n';
-    }   // клетками владеет только third — и освобождает их только его деструктор
-    std::cout << "  after the block, maps: " << Map::live_count() << "\n\n";
+        std::cout << "  после присваивания карт: " << Map::live_count() << '\n';
+    }
+    std::cout << "  после блока карт: " << Map::live_count() << "\n\n";
 
-    std::cout << "6. Hero: default constructor and constructor with parameters:\n";
+    std::cout << "6. Герой: конструктор по умолчанию и конструктор с параметрами:\n";
     Hero by_default;
     Hero custom(3, 4, 50);
     by_default.print_status();
@@ -323,16 +297,20 @@ void demo() {
 } // namespace
 
 int main(int argc, char* argv[]) {
+#ifdef _WIN32
+    // Исходники в UTF-8, поэтому и консоль переводим в UTF-8.
+    SetConsoleOutputCP(CP_UTF8);
+#endif
     if (argc > 2) {
-        std::cerr << "Usage: " << argv[0] << " [level file | demo]\n";
+        std::cerr << "Использование: " << argv[0] << " [файл уровня | demo]\n";
         return 1;
     }
     if (argc == 2 && std::string(argv[1]) == "demo") {
         demo();
-        std::cout << "\nEnd of demo, maps: " << Map::live_count() << '\n';
+        std::cout << "\nКонец демонстрации, карт: " << Map::live_count() << '\n';
         return 0;
     }
-    std::cout << "Welcome to the dungeon!\n\n";
+    std::cout << "Добро пожаловать в подземелье!\n\n";
     if (argc == 2) {
         return play_level_file(argv[1]);
     }

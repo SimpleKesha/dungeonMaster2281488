@@ -1,4 +1,4 @@
-#include "creature.hpp"
+﻿#include "creature.hpp"
 
 #include <stdexcept>
 
@@ -7,7 +7,7 @@ int Creature::live_count_ = 0;
 Creature::Creature(int x, int y, int hp_max)
     : x_(x), y_(y), hp_max_(hp_max), hp_(hp_max) {
     if (hp_max <= 0) {
-        throw std::invalid_argument("creature health must be positive");
+        throw std::invalid_argument("здоровье существа должно быть положительным");
     }
     ++live_count_;
 }

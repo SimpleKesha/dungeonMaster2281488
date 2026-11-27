@@ -79,6 +79,8 @@ public:
     // в print_status. Сеттеров нет вовсе.
     int attack() const { return attack_; }
 
+    int depth() const { return depth_; }
+
     // Клетка, куда ведёт шаг в направлении direction. Нужна и для шага,
     // и для удара по соседней клетке.
     void target(Direction direction, int& out_x, int& out_y) const;
@@ -106,6 +108,13 @@ public:
 
     void print_status() const;
     void print_inventory() const;
+
+    // Читы из секретного окна (команда ka). Меняют состояние героя в обход
+    // обычных правил — только чтобы показать возможности на защите.
+    void gain_gold(unsigned int amount) { gold_ += amount; }
+    void give_item(Item item) { items_.push_back(item); }
+    void restore_health() { heal(hp_max()); }
+    void descend() { ++depth_; }
 
 private:
     // Проверка номера состояния — одна на четыре метода, поэтому вынесена

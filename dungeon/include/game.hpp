@@ -108,6 +108,9 @@ private:
     void command_save(const std::string* path);
     void command_load(const std::string* path);
 
+    // Спуск вниз: работает только стоя на клетке выхода '>'.
+    void command_descend();
+
     // Селит до n монстров в свободные клетки. Возвращает, сколько поселено.
     int spawn_monsters(int n);
 

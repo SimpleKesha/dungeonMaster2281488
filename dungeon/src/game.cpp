@@ -115,6 +115,8 @@ bool number_argument(const std::string* word, const char* example, int& out) {
 void Game::print_commands() {
     std::cout << "Команды (в скобках — короткая форма):\n";
     std::cout << "  go <куда>, north (n), south (s), east (e), west (w) - шаг\n";
+    std::cout << "  цифры: 8 - вверх, 2 - вниз, 4 - влево, 6 - вправо (go 8 или просто 8)\n";
+    std::cout << "  down (d) - спуститься на следующий этаж, стоя на выходе '>'\n";
     std::cout << "  look (l) - карта; check (c) - достижим ли выход; cell - что под ногами\n";
     std::cout << "  status (st), inventory (i), use <номер> (u) - использовать предмет\n";
     std::cout << "  attack <куда> (a) - ударить монстра рядом; monsters (m) - список\n";
@@ -127,6 +129,7 @@ void Game::print_commands() {
     std::cout << "Монстры: g - гоблин, b - летучая мышь, s - скелет. Их поведение -\n";
     std::cout << "правило внутри монстра, его можно заменить во время игры.\n";
     std::cout << "Правила: toward, away, stand, random, drunken.\n";
+    std::cout << "Обозначения карты: # - стена, . - пол, $ - золото, > - выход вниз.\n";
 }
 
 // map_ создаётся в списке инициализации: если размер неверный, конструктор
@@ -249,6 +252,13 @@ void Game::command_cell() const {
 void Game::command_check() {
     bool found = search_.run(map_, hero_.x(), hero_.y());
     std::cout << (found ? "Выход достижим." : "Выход недостижим.") << '\n';
+    for (int y = 0; y < map_.height(); ++y) {
+        for (int x = 0; x < map_.width(); ++x) {
+            if (map_.tile(x, y) == Map::EXIT) {
+                std::cout << "Выход '>' находится в клетке (" << x << ", " << y << ").\n";
+            }
+        }
+    }
     std::cout << "Клеток посещено: " << search_.cells() << ", глубина рекурсии: "
               << search_.depth() << '\n';
 }
@@ -625,6 +635,15 @@ void Game::command_load(const std::string* path) {
     draw();
 }
 
+void Game::command_descend() {
+    if (map_.tile(hero_.x(), hero_.y()) != Map::EXIT) {
+        std::cout << "Вы не на выходе. Выход на карте — символ '>'.\n";
+        std::cout << "Команда check подскажет, где он и достижим ли.\n";
+        return;
+    }
+    command_next_floor();
+}
+
 bool Game::execute(std::vector<std::string>& words) {
     const std::string& name = words[0];
     // Аргумент — указатель на второе слово или nullptr, если его нет.
@@ -640,6 +659,8 @@ bool Game::execute(std::vector<std::string>& words) {
         return command_attack(argument);
     } else if (is_command(name, "look", "l")) {
         draw();
+    } else if (is_command(name, "down", "d")) {
+        command_descend();
     } else if (is_command(name, "monsters", "m")) {
         monsters_.print();
     } else if (name == "level") {

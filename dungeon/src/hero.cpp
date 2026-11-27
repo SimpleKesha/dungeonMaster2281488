@@ -92,7 +92,7 @@ bool Hero::move(Direction direction, Map& map) {
         std::cout << "Герой подобрал " << GOLD_PER_PILE << " золота. Всего: " << gold_ << '\n';
     }
     if (map.tile(nx, ny) == Map::EXIT) {
-        std::cout << "Здесь выход на следующий этаж. Спуск — по команде eh.\n";
+        std::cout << "Здесь выход '>' на следующий этаж. Введите down, чтобы спуститься.\n";
     }
     return true;
 }

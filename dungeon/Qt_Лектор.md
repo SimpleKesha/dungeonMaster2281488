@@ -287,6 +287,7 @@ Map: из `vector<unique_ptr<Monster>>` получает `vector<const Monster*>
 | `gold` | +100 золота | `Game::command_cheat_gold` → `Hero::gain_gold` |
 | `items` | выдать зелье, противоядие, факел | `Game::command_cheat_items` → `Hero::give_item` |
 | `kill` | убрать всех монстров | `Game::command_cheat_kill` → `MonsterList::clear` |
+| `size W H` | пересоздать этаж заданного размера | `Game::command_cheat_size` |
 | `spawn N` | добавить N монстров | обычная команда `Game::command_spawn` |
 
 **Как отвечать, если спросят про читы.**
@@ -348,5 +349,16 @@ Map: из `vector<unique_ptr<Monster>>` получает `vector<const Monster*>
   текущая игра не меняется — сообщение об ошибке и продолжение.
 * Почему сохранение синхронное: асинхронное автосохранение — это практики
   22–24, здесь достаточно явных команд `save`/`load`.
+
+**Цвета.** `src/console.cpp` включает `ENABLE_VIRTUAL_TERMINAL_PROCESSING`
+(поэтому консоль Windows понимает ANSI-коды) и запоминает, что цвета можно
+выводить. `MapView::show` берёт цвет символа из `color_of` и печатает
+`\x1b[<код>m<символ>\x1b[0m`. Если вывод перенаправлен в файл, `GetConsoleMode`
+не срабатывает и цвета отключаются сами — в сохранённом тексте не будет
+служебных последовательностей.
+
+**Стартовый размер.** Первый этаж всегда 30 × 11 (`START_WIDTH` /
+`START_HEIGHT` в `src/main.cpp`), ничего вводить не нужно. Другой размер —
+чит `size W H`: он пересоздаёт текущий этаж, глубина не меняется.
 
 

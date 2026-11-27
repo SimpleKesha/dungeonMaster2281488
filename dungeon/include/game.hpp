@@ -103,6 +103,7 @@ private:
     void command_cheat_gold();
     void command_cheat_items();
     void command_cheat_kill();
+    void command_cheat_size(const std::string* width, const std::string* height);
 
     // Сохранение и загрузка игры в текстовый файл.
     void command_save(const std::string* path);

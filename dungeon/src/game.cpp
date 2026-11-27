@@ -401,6 +401,7 @@ void Game::command_secret_window() const {
     std::cout << "  items   - выдать зелье, противоядие и факел\n";
     std::cout << "  kill    - убрать всех монстров с карты\n";
     std::cout << "  spawn N - добавить N монстров (обычная команда)\n";
+    std::cout << "  size W H - пересоздать этаж заданного размера\n";
     std::cout << "  ka      - показать это окно ещё раз\n";
     std::cout << "==================================================\n";
     std::cout << "  В help этих команд нет.\n";
@@ -457,6 +458,41 @@ void Game::command_cheat_kill() {
     const int removed = monsters_.count();
     monsters_.clear();
     std::cout << "Монстров убрано с карты: " << removed << '\n';
+    draw();
+}
+
+// Чит: пересоздать текущий этаж заданного размера. Нужен, если стартовый
+// размер не нравится; обычный этаж растёт сам на 1 клетку за спуск.
+void Game::command_cheat_size(const std::string* width_word, const std::string* height_word) {
+    if (width_word == nullptr || height_word == nullptr) {
+        std::cout << "Текущий размер: " << map_.width() << " x " << map_.height()
+                  << ". Пример: size 40 15\n";
+        return;
+    }
+    int width = 0;
+    int height = 0;
+    if (!number_argument(width_word, "size 40 15", width)
+        || !number_argument(height_word, "size 40 15", height)) {
+        return;
+    }
+    if (width < Map::MIN_SIDE || height < Map::MIN_SIDE || width > Map::MAX_WIDTH
+        || height > Map::MAX_HEIGHT) {
+        std::cout << "Размер вне допустимого: ширина " << Map::MIN_SIDE << "-"
+                  << Map::MAX_WIDTH << ", высота " << Map::MIN_SIDE << "-"
+                  << Map::MAX_HEIGHT << '\n';
+        return;
+    }
+    Map fresh(width, height);
+    if (!generator_.generate(fresh, static_cast<unsigned int>(std::rand()))) {
+        std::cout << "Не удалось построить этаж такого размера.\n";
+        return;
+    }
+    map_ = std::move(fresh);
+    monsters_.clear();
+    hero_.place_at(map_, map_.start_x(), map_.start_y());
+    const int placed = spawn_monsters(monsters_for_floor());
+    std::cout << "Этаж " << hero_.depth() << " пересоздан: " << map_.width() << " x "
+              << map_.height() << ", монстров: " << placed << '\n';
     draw();
 }
 
@@ -649,6 +685,7 @@ bool Game::execute(std::vector<std::string>& words) {
     const std::string& name = words[0];
     // Аргумент — указатель на второе слово или nullptr, если его нет.
     std::string* argument = words.size() > 1 ? &words[1] : nullptr;
+    std::string* second = words.size() > 2 ? &words[2] : nullptr;
     Hero::Direction direction = Hero::Direction::north;
     if (direction_from_word(name, direction) || direction_from_number(name, direction)) {
         return command_move(direction);
@@ -702,6 +739,8 @@ bool Game::execute(std::vector<std::string>& words) {
         command_cheat_items();
     } else if (name == "kill") {
         command_cheat_kill();
+    } else if (name == "size") {
+        command_cheat_size(argument, second);
     } else if (is_command(name, "help", "h")) {
         print_commands();
     } else if (is_command(name, "quit", "q")) {

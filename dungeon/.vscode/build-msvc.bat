@@ -26,7 +26,7 @@ cl /nologo /W4 /utf-8 /std:c++17 /EHsc /MDd /Od /Zi ^
    /Iinclude ^
    /Fo:build\obj\ ^
    /Fe:build\dungeon.exe ^
-   src\creature.cpp src\exit_search.cpp src\game.cpp src\hero.cpp ^
+   src\console.cpp src\creature.cpp src\exit_search.cpp src\game.cpp src\hero.cpp ^
    src\level_generator.cpp src\map.cpp src\map_view.cpp src\monster.cpp ^
    src\monster_list.cpp src\move_rule.cpp src\queries.cpp src\main.cpp
 if errorlevel 1 (

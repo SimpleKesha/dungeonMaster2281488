@@ -1,3 +1,5 @@
+#include <cmath>
+#include <ctime>
 #include <iostream>
 #include <memory>
 #include <sstream>
@@ -6,16 +8,7 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>   // SetConsoleOutputCP: правильная кодировка в консоли
-#endif
-
+#include "console.hpp"
 #include "game.hpp"
 
 // Практика 12: герой и монстры — наследники абстрактного класса Creature.
@@ -30,21 +23,10 @@
 
 namespace {
 
-// Разбирает ответ «ширина высота [зерно]». Возвращает true, если в нём
-// два или три числа и ничего лишнего.
-bool parse_size(const std::string& line, int& width, int& height, unsigned int& seed) {
-    std::istringstream words(line);
-    if (!(words >> width >> height)) {
-        return false;
-    }
-    std::string rest;
-    if (!(words >> rest)) {
-        return true;   // зерна нет: остаётся 1
-    }
-    std::istringstream seed_word(rest);
-    std::string extra;
-    return static_cast<bool>(seed_word >> seed) && seed_word.eof() && !(words >> extra);
-}
+// Стартовый размер первого этажа. Дальше этаж растёт на 1 клетку
+// по каждой стороне; другой размер задаётся читом size.
+constexpr int START_WIDTH = 30;
+constexpr int START_HEIGHT = 11;
 
 // Строку — в слова.
 std::vector<std::string> split(const std::string& line) {
@@ -89,38 +71,16 @@ void play(Game& game) {
     std::cout << "\nИгра окончена. Ходов сделано: " << game.turns() << '\n';
 }
 
-// Спрашивает размер случайного уровня, пока ответ негоден, строит уровень
-// и играет на нём.
-int play_random_level() {
-    bool played = false;
-    bool input_ended = false;
-    while (!played && !input_ended) {
-        std::cout << "Размер подземелья: ширина и высота, можно добавить зерно\n"
-                  << "(ширина " << Map::MIN_SIDE << "-" << Map::MAX_WIDTH
-                  << ", высота " << Map::MIN_SIDE << "-" << Map::MAX_HEIGHT
-                  << ", например 40 15 7): " << std::flush;
-        std::string line;
-        int width = 0;
-        int height = 0;
-        unsigned int seed = 1;
-        if (!std::getline(std::cin, line)) {
-            input_ended = true;
-        } else if (!parse_size(line, width, height, seed)) {
-            std::cout << "Нужно два или три числа через пробел.\n\n";
-        } else {
-            try {
-                Game game(width, height, seed);
-                play(game);
-                played = true;
-            } catch (const std::exception&) {
-                // invalid_argument — неверный размер, runtime_error — проходимый
-                // уровень не получился. Для игрока это одно и то же.
-                std::cout << "Уровень не построен: неверный размер.\n\n";
-            }
-        }
-    }
-    if (input_ended) {
-        std::cout << "\nДо встречи.\n";
+// Обычный забег: сразу первый этаж стартового размера. Размер и зерно
+// больше не спрашиваются — другой размер задаётся читом size.
+int play_new_run() {
+    const unsigned int seed = static_cast<unsigned int>(std::time(nullptr));
+    try {
+        Game game(START_WIDTH, START_HEIGHT, seed);
+        play(game);
+    } catch (const std::exception&) {
+        std::cout << "Уровень не построен: неверный размер.\n";
+        return 1;
     }
     return 0;
 }
@@ -299,10 +259,7 @@ void demo() {
 } // namespace
 
 int main(int argc, char* argv[]) {
-#ifdef _WIN32
-    // Исходники в UTF-8, поэтому и консоль переводим в UTF-8.
-    SetConsoleOutputCP(CP_UTF8);
-#endif
+    console::setup();
     if (argc > 2) {
         std::cerr << "Использование: " << argv[0] << " [файл уровня | demo]\n";
         return 1;
@@ -316,5 +273,5 @@ int main(int argc, char* argv[]) {
     if (argc == 2) {
         return play_level_file(argv[1]);
     }
-    return play_random_level();
+    return play_new_run();
 }

@@ -13,7 +13,7 @@ if errorlevel 1 (
 if not exist build mkdir build
 
 g++ -std=c++17 -Wall -Wextra -pedantic -O2 -Iinclude ^
-    src\creature.cpp src\exit_search.cpp src\game.cpp src\hero.cpp ^
+    src\console.cpp src\creature.cpp src\exit_search.cpp src\game.cpp src\hero.cpp ^
     src\level_generator.cpp src\map.cpp src\map_view.cpp src\monster.cpp ^
     src\monster_list.cpp src\move_rule.cpp src\queries.cpp src\main.cpp ^
     -o build\dungeon.exe

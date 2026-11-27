@@ -60,6 +60,8 @@ std::vector<std::string> split(const std::string& line) {
 void play(Game& game) {
     std::cout << '\n';
     game.draw();
+    std::cout << "\nЦель: дойти до выхода '>' и ввести down. "
+                 "Команда check покажет, где выход.\n";
     std::cout << '\n';
     Game::print_commands();
 

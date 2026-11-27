@@ -35,10 +35,9 @@
             }
         },
         {
-            "label": "Запуск: арена",
+            "label": "Запуск: случайные этажи",
             "type": "shell",
             "command": "${workspaceFolder}\\build\\dungeon.exe",
-            "args": ["levels\\arena.txt"],
             "options": {
                 "cwd": "${workspaceFolder}"
             },
@@ -54,6 +53,21 @@
             "type": "shell",
             "command": "${workspaceFolder}\\build\\dungeon.exe",
             "args": ["levels\\cave.txt"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "Сборка (MSVC)",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "Запуск: арена",
+            "type": "shell",
+            "command": "${workspaceFolder}\\build\\dungeon.exe",
+            "args": ["levels\\arena.txt"],
             "options": {
                 "cwd": "${workspaceFolder}"
             },

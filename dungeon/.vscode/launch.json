@@ -2,7 +2,31 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Отладка: арена",
+            "name": "Этажи: случайное подземелье",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}\\build\\dungeon.exe",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "console": "externalTerminal",
+            "preLaunchTask": "Сборка (MSVC)"
+        },
+        {
+            "name": "Этажи: пещера (levels/cave.txt)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}\\build\\dungeon.exe",
+            "args": ["levels\\cave.txt"],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "console": "externalTerminal",
+            "preLaunchTask": "Сборка (MSVC)"
+        },
+        {
+            "name": "Арена: бой (levels/arena.txt)",
             "type": "cppvsdbg",
             "request": "launch",
             "program": "${workspaceFolder}\\build\\dungeon.exe",
@@ -14,11 +38,11 @@
             "preLaunchTask": "Сборка (MSVC)"
         },
         {
-            "name": "Отладка: пещера",
+            "name": "Демонстрация (dungeon demo)",
             "type": "cppvsdbg",
             "request": "launch",
             "program": "${workspaceFolder}\\build\\dungeon.exe",
-            "args": ["levels\\cave.txt"],
+            "args": ["demo"],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
             "environment": [],

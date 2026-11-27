@@ -9,8 +9,15 @@
 
 #include "move_rule.hpp"
 #include "queries.hpp"
+#include "console.hpp"
 
 namespace {
+
+// Строка справки: имя команды цветом, описание обычным.
+void command_line(const char* name, const char* description) {
+    std::cout << "  " << console::cyan() << name << console::reset() << " - "
+              << description << '\n';
+}
 
 // Переводит слово в нижний регистр на месте. Только латиница: русские
 // буквы в UTF-8 занимают по два байта, и побайтовый перевод их испортил бы.
@@ -113,24 +120,38 @@ bool number_argument(const std::string* word, const char* example, int& out) {
 } // namespace
 
 void Game::print_commands() {
-    std::cout << "Команды (в скобках — короткая форма):\n";
-    std::cout << "  go <куда>, north (n), south (s), east (e), west (w) - шаг\n";
-    std::cout << "  цифры: 8 - вверх, 2 - вниз, 4 - влево, 6 - вправо (go 8 или просто 8)\n";
-    std::cout << "  down (d) - спуститься на следующий этаж, стоя на выходе '>'\n";
-    std::cout << "  look (l) - карта; check (c) - достижим ли выход; cell - что под ногами\n";
-    std::cout << "  status (st), inventory (i), use <номер> (u) - использовать предмет\n";
-    std::cout << "  attack <куда> (a) - ударить монстра рядом; monsters (m) - список\n";
-    std::cout << "  level <файл> - загрузить уровень; spawn <N> - добавить монстров\n";
-    std::cout << "  hit <N>, on/off/toggle <состояние>\n";
-    std::cout << "  rule <имя> - сменить правило хода у всех монстров\n";
-    std::cout << "  summary (sum) - сводка: живые, рядом, их урон\n";
-    std::cout << "  save <файл>, load <файл> - сохранить и загрузить игру\n";
-    std::cout << "  help (h), quit (q)\n";
-    std::cout << "Монстры: g - гоблин, b - летучая мышь, s - скелет. Их поведение -\n";
-    std::cout << "правило внутри монстра, его можно заменить во время игры.\n";
-    std::cout << "Правила: toward, away, stand, random, drunken.\n";
-    std::cout << "Обозначения карты: # - стена, . - пол, $ - золото, ! - зелье,\n";
-    std::cout << "> - выход вниз.\n";
+    std::cout << console::bold() << "Команды" << console::reset()
+              << " (в скобках — короткая форма):\n";
+    command_line("go <куда>, north (n), south (s), east (e), west (w)", "шаг");
+    command_line("цифры 8 / 2 / 4 / 6", "вверх, вниз, влево, вправо (go 8 или просто 8)");
+    command_line("down (d)", "спуститься на следующий этаж, стоя на выходе '>'");
+    command_line("look (l)", "карта");
+    command_line("check (c)", "достижим ли выход и в какой он клетке");
+    command_line("cell", "что под ногами");
+    command_line("status (st), inventory (i), use <номер> (u)", "герой и предметы");
+    command_line("attack <куда> (a)", "ударить монстра рядом");
+    command_line("monsters (m)", "список монстров и сводка");
+    command_line("summary (sum)", "сводка: живые, рядом, их урон");
+    command_line("rule <имя>", "сменить правило хода у всех монстров");
+    command_line("save <файл>, load <файл>", "сохранить и загрузить игру");
+    command_line("level <файл>", "загрузить уровень из файла");
+    command_line("spawn <N>", "добавить N монстров");
+    command_line("hit <N>, on/off/toggle <состояние>", "урон себе, состояния героя");
+    command_line("help (h), quit (q)", "справка, выход");
+
+    std::cout << console::bold() << "Монстры:" << console::reset() << " "
+              << console::red() << "g" << console::reset() << " - гоблин, "
+              << console::blue() << "b" << console::reset() << " - летучая мышь, "
+              << console::white() << "s" << console::reset() << " - скелет.\n"
+              << "Их поведение — правило внутри монстра, его можно заменить во время игры.\n";
+    std::cout << console::bold() << "Правила:" << console::reset()
+              << " toward, away, stand, random, drunken.\n";
+    std::cout << console::bold() << "Обозначения карты:" << console::reset() << " "
+              << console::dim() << "#" << console::reset() << " - стена, "
+              << "." << " - пол, "
+              << console::yellow() << "$" << console::reset() << " - золото, "
+              << console::magenta() << "!" << console::reset() << " - зелье, "
+              << console::green() << ">" << console::reset() << " - выход вниз.\n";
 }
 
 // map_ создаётся в списке инициализации: если размер неверный, конструктор

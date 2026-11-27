@@ -41,8 +41,10 @@ std::vector<std::string> split(const std::string& line) {
 void play(Game& game) {
     std::cout << '\n';
     game.draw();
-    std::cout << "\nЦель: дойти до выхода '>' и ввести down. "
-                 "Команда check покажет, где выход.\n";
+    std::cout << "\nЦель: дойти до выхода " << console::green() << "'>'" << console::reset()
+              << " и ввести " << console::cyan() << "down" << console::reset()
+              << ". Команда " << console::cyan() << "check" << console::reset()
+              << " покажет, где выход.\n";
     std::cout << '\n';
     Game::print_commands();
 

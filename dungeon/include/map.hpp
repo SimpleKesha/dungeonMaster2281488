@@ -58,7 +58,7 @@ private:
 // а прежний владелец остаётся пустым.
 class Map {
 public:
-    static constexpr int MIN_SIDE = 5;
+    static constexpr int MIN_SIDE = 4;
     static constexpr int MAX_WIDTH = 120;
     static constexpr int MAX_HEIGHT = 60;
 

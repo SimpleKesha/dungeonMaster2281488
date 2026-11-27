@@ -1,7 +1,6 @@
-#include <cmath>
-#include <ctime>
 #include <iostream>
 #include <memory>
+#include <random>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -25,8 +24,8 @@ namespace {
 
 // Стартовый размер первого этажа. Дальше этаж растёт на 1 клетку
 // по каждой стороне; другой размер задаётся читом size.
-constexpr int START_WIDTH = 30;
-constexpr int START_HEIGHT = 11;
+constexpr int START_WIDTH = 6;
+constexpr int START_HEIGHT = 4;
 
 // Строку — в слова.
 std::vector<std::string> split(const std::string& line) {
@@ -74,7 +73,9 @@ void play(Game& game) {
 // Обычный забег: сразу первый этаж стартового размера. Размер и зерно
 // больше не спрашиваются — другой размер задаётся читом size.
 int play_new_run() {
-    const unsigned int seed = static_cast<unsigned int>(std::time(nullptr));
+    // Зерно от random_device: два запуска подряд не совпадут даже в одну секунду.
+    std::random_device device;
+    const unsigned int seed = device();
     try {
         Game game(START_WIDTH, START_HEIGHT, seed);
         play(game);

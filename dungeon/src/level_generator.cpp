@@ -51,5 +51,21 @@ void LevelGenerator::fill(Map& map, unsigned int seed) const {
             map.set_tile(px, py, Map::POTION);
         }
     }
-    map.set_tile(width - 2, height - 2, Map::EXIT);
+    // Выход — в случайной свободной клетке, но не на старте героя (1, 1),
+    // иначе спуск был бы прямо под ногами.
+    bool placed_exit = false;
+    for (int attempt = 0; attempt < 100 && !placed_exit; ++attempt) {
+        int ex = 1 + std::rand() % (width - 2);
+        int ey = 1 + std::rand() % (height - 2);
+        if (ex == 1 && ey == 1) {
+            continue;   // угол спавна героя
+        }
+        if (map.tile(ex, ey) != Map::FLOOR) {
+            continue;   // занято золотом, зельем или стеной
+        }
+        placed_exit = map.set_tile(ex, ey, Map::EXIT);
+    }
+    if (!placed_exit) {
+        map.set_tile(width - 2, height - 2, Map::EXIT);
+    }
 }

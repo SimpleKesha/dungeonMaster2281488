@@ -1,0 +1,68 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Сборка: Debug (MSVC)",
+            "type": "shell",
+            "command": "${workspaceFolder}\\.vscode\\build-msvc.bat",
+            "args": ["Debug"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$msCompile"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            }
+        },
+        {
+            "label": "Сборка: Release (MSVC)",
+            "type": "shell",
+            "command": "${workspaceFolder}\\.vscode\\build-msvc.bat",
+            "args": ["Release"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$msCompile"],
+            "group": "build",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            }
+        },
+        {
+            "label": "Запуск: Debug (MSVC)",
+            "type": "shell",
+            "command": "${workspaceFolder}\\build\\x64\\Debug\\bitset_demo.exe",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "Сборка: Debug (MSVC)",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "Запуск: Release (MSVC)",
+            "type": "shell",
+            "command": "${workspaceFolder}\\build\\x64\\Release\\bitset_demo.exe",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "Сборка: Release (MSVC)",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        }
+    ]
+}

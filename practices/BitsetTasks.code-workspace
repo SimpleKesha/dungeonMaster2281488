@@ -7,6 +7,10 @@
         {
             "name": "Задача 2 — C++ (объектная)",
             "path": "bitset-cpp-object"
+        },
+        {
+            "name": "Задача 3 — C++ (неизменяемая)",
+            "path": "bitset-immutable"
         }
     ],
     "settings": {
